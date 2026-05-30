@@ -1,3 +1,4 @@
+import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -25,7 +26,7 @@ class AuthView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A2744),
+      backgroundColor: AppColors.primary,
       body: BlocConsumer<AuthBloc, AuthState>(
         listenWhen: (previous, current) =>
         current is AuthSuccess || current is AuthFailure,
@@ -41,7 +42,7 @@ class AuthView extends StatelessWidget {
           }
         },
         buildWhen: (previous, current) {
-          print('previous: $previous, current: $current');
+          debugPrint('previous: $previous, current: $current');
           if (current is AuthModeState && previous is AuthModeState) {
             return current.isLogin != previous.isLogin;
           }
@@ -90,13 +91,13 @@ class AuthView extends StatelessWidget {
                                 style: GoogleFonts.poppins(
                                   fontSize: 28,
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF0A2744),
+                                  color: AppColors.primary,
                                 ),
                               ),
                               const SizedBox(width: 10),
                               Icon(
                                 isLogin ? Icons.waving_hand : Icons.handshake,
-                                color: const Color(0xFF0A2744),
+                                color: AppColors.primary,
                                 size: 40,
                               ),
                             ],
@@ -113,8 +114,8 @@ class AuthView extends StatelessWidget {
                           ),
                           const SizedBox(height: 24),
                           isLogin
-                              ? LoginForm(key: const ValueKey('loginForm'))
-                              : SignupForm(key: const ValueKey('signupForm')),
+                              ? const LoginForm(key: ValueKey('loginForm'))
+                              : const SignupForm(key: ValueKey('signupForm')),
                           const SizedBox(height: 16),
                           TextButton(
                             onPressed: () {
@@ -126,7 +127,7 @@ class AuthView extends StatelessWidget {
                                   ? "Don't have an account? Sign Up"
                                   : "Already have an account? Login",
                               style: GoogleFonts.poppins(
-                                color: const Color(0xFF4A90E2),
+                                color: AppColors.accent,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),

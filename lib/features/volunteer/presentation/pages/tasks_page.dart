@@ -1,25 +1,25 @@
+import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'package:dhap_flutter_project/data/model/user_model.dart';
 import 'package:dhap_flutter_project/features/volunteer/bloc/volunteer_bloc.dart';
 import 'package:dhap_flutter_project/features/volunteer/bloc/volunteer_event.dart';
 import 'package:dhap_flutter_project/features/volunteer/bloc/volunteer_state.dart';
-import 'package:dhap_flutter_project/features/volunteer/presentation/widgets/AvailTaskCard.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:dhap_flutter_project/features/volunteer/presentation/widgets/avail_task_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-const Color primaryColor = Color(0xFF0A2744);
-const Color accentColor = Color(0xFF42A5F5);
+const Color primaryColor = AppColors.primary;
+const Color accentColor = AppColors.accent;
 
-class tasksPage extends StatefulWidget {
+class TasksPage extends StatefulWidget {
   final User user;
 
-  const tasksPage({super.key, required this.user});
+  const TasksPage({super.key, required this.user});
 
   @override
-  State<tasksPage> createState() => _TasksPageState();
+  State<TasksPage> createState() => _TasksPageState();
 }
 
-class _TasksPageState extends State<tasksPage> {
+class _TasksPageState extends State<TasksPage> {
   bool _taskAccepted = false;
 
   late User currentUser;
@@ -29,7 +29,7 @@ class _TasksPageState extends State<tasksPage> {
     super.initState();
     currentUser = widget.user;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<volunteerBloc>().add(FetchPendingTasksEvent());
+      context.read<VolunteerBloc>().add(FetchPendingTasksEvent());
     });
   }
 
@@ -41,11 +41,12 @@ class _TasksPageState extends State<tasksPage> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: () async {
-        print('Back button pressed: ${_taskAccepted}');
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        debugPrint('Back button pressed: $_taskAccepted');
         Navigator.of(context).pop(currentUser);
-        return false;
       },
       child: Scaffold(
         backgroundColor: Colors.grey[200],
@@ -63,25 +64,25 @@ class _TasksPageState extends State<tasksPage> {
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: () {
-              print('Back button pressed: ${_taskAccepted}');
+              debugPrint('Back button pressed: $_taskAccepted');
               Navigator.of(context).pop(currentUser);
             },
           ),
         ),
-        body: BlocListener<volunteerBloc, volunteerState>(
+        body: BlocListener<VolunteerBloc, VolunteerState>(
           listener: (context, state) {
             if (state is AcceptSuccess) {
               setState(() {
                 currentUser = state.user;
               });
-              context.read<volunteerBloc>().add(FetchPendingTasksEvent());
+              context.read<VolunteerBloc>().add(FetchPendingTasksEvent());
             }
           },
-          child: BlocBuilder<volunteerBloc, volunteerState>(
+          child: BlocBuilder<VolunteerBloc, VolunteerState>(
             builder: (context, state) {
-              if (state is volunteerLoading) {
+              if (state is VolunteerLoading) {
                 return const Center(child: CircularProgressIndicator());
-              } else if (state is volunteerSuccess) {
+              } else if (state is VolunteerSuccess) {
                 final tasks = state.tasks;
                 if (tasks.isEmpty) {
                   return const Center(child: Text("No tasks available"));
@@ -98,7 +99,7 @@ class _TasksPageState extends State<tasksPage> {
                             task: task,
                             user: widget.user,
                             onTaskAccepted: () {
-                              print("Task accepted");
+                              debugPrint("Task accepted");
                               setState(() {
                                 _taskAccepted = true;
                               });

@@ -12,7 +12,7 @@ final UserRepository _userRepository = UserRepository();
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   bool _isLoginMode = true;
 
-  AuthBloc() : super(AuthModeState(isLogin: true)) {
+  AuthBloc() : super(const AuthModeState(isLogin: true)) {
 
     on<ToggleAuthMode>((event, emit) {
       _isLoginMode = !_isLoginMode;
@@ -26,11 +26,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
       final user = await _userRepository.getUserByEmail(event.email);
       if (user != null && user.password == event.password) {
-        final sessionHelper = Sessiondb_helper();
+        final sessionHelper = SessionDbHelper();
         await sessionHelper.saveSession(user.email, user.role);
         emit(AuthSuccess(message: "Login Successful", user: user));
       } else {
-        emit(AuthFailure(error: "Invalid Email or Password"));
+        emit(const AuthFailure(error: "Invalid Email or Password"));
       }
     });
 
@@ -40,7 +40,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
       final existingUser = await _userRepository.getUserByEmail(event.email);
       if (existingUser != null) {
-        emit(AuthFailure(error: "Email already registered"));
+        emit(const AuthFailure(error: "Email already registered"));
         return;
       }
 
@@ -57,7 +57,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
 
       await _userRepository.addUser(newUser);
-      final sessionHelper = Sessiondb_helper();
+      final sessionHelper = SessionDbHelper();
       await sessionHelper.saveSession(newUser.email, newUser.role);
       emit(AuthSuccess(message: "Signup successful", user: newUser));
     });

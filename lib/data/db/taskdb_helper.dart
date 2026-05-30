@@ -1,5 +1,5 @@
 import 'package:cbl/cbl.dart';
-import 'package:dhap_flutter_project/data/db/CouchbaseCore_helper.dart';
+import 'package:dhap_flutter_project/data/db/couchbase_core_helper.dart';
 import 'package:dhap_flutter_project/data/model/task_model.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:latlong2/latlong.dart';
@@ -19,13 +19,13 @@ class TaskdbHelper {
       'description': task.description,
       'volunteer': task.volunteer,
       'volunteersAccepted': task.volunteersAccepted,
-      'StartAddress': task.StartAddress,
-      'EndAddress': task.EndAddress,
+      'StartAddress': task.startAddress,
+      'EndAddress': task.endAddress,
       'StartLocation':
-          '${task.StartLocation.latitude},${task.StartLocation.longitude}',
+          '${task.startLocation.latitude},${task.startLocation.longitude}',
       'EndLocation':
-          '${task.EndLocation.latitude},${task.EndLocation.longitude}',
-      'Status': task.Status,
+          '${task.endLocation.latitude},${task.endLocation.longitude}',
+      'Status': task.status,
       'proofs': task.proofs
           .map((p) => {'message': p.message, 'mediaPaths': p.mediaPaths})
           .toList(),
@@ -39,9 +39,8 @@ class TaskdbHelper {
     final db = await _core.database;
     final collection = await db.defaultCollection;
 
-    final dbName = 'dhap';
 
-    final query = await QueryBuilder.createAsync()
+    final query = QueryBuilder.createAsync()
         .select(SelectResult.all())
         .from(DataSource.collection(collection))
         .where(Expression.property('type').equalTo(Expression.string('task')));
@@ -69,17 +68,17 @@ class TaskdbHelper {
             description: data.string('description') ?? '',
             volunteer: data.integer('volunteer'),
             volunteersAccepted: data.integer('volunteersAccepted'),
-            StartAddress: data.string('StartAddress') ?? '',
-            EndAddress: data.string('EndAddress') ?? '',
-            StartLocation: LatLng(
+            startAddress: data.string('StartAddress') ?? '',
+            endAddress: data.string('EndAddress') ?? '',
+            startLocation: LatLng(
               double.tryParse(startParts[0]) ?? 0.0,
               double.tryParse(startParts[1]) ?? 0.0,
             ),
-            EndLocation: LatLng(
+            endLocation: LatLng(
               double.tryParse(endParts[0]) ?? 0.0,
               double.tryParse(endParts[1]) ?? 0.0,
             ),
-            Status: data.string('Status') ?? '',
+            status: data.string('Status') ?? '',
             proofs: (dataMap['proofs'] as List<dynamic>? ?? [])
                 .map(
                   (e) => Proof(
@@ -108,45 +107,43 @@ class TaskdbHelper {
     final listener = query.changes();
 
     await for (final change in listener.asBroadcastStream()) {
-      final results = await change.results?.allResults();
+      final results = await change.results.allResults();
       final List<Task> tasks = [];
 
-      if (results != null) {
-        for (final row in results) {
-          final data = row.dictionary(collection.name);
-          if (data == null) continue;
+      for (final row in results) {
+        final data = row.dictionary(collection.name);
+        if (data == null) continue;
 
-          final dataMap = Map<String, dynamic>.from(data.toPlainMap());
-          final startParts = (dataMap['StartLocation'] as String? ?? "0,0").split(',');
-          final endParts = (dataMap['EndLocation'] as String? ?? "0,0").split(',');
+        final dataMap = Map<String, dynamic>.from(data.toPlainMap());
+        final startParts = (dataMap['StartLocation'] as String? ?? "0,0").split(',');
+        final endParts = (dataMap['EndLocation'] as String? ?? "0,0").split(',');
 
-          tasks.add(Task(
-            id: data.string('id'),
-            title: data.string('title') ?? '',
-            description: data.string('description') ?? '',
-            volunteer: data.integer('volunteer'),
-            volunteersAccepted: data.integer('volunteersAccepted'),
-            StartAddress: data.string('StartAddress') ?? '',
-            EndAddress: data.string('EndAddress') ?? '',
-            StartLocation: LatLng(
-              double.tryParse(startParts[0]) ?? 0.0,
-              double.tryParse(startParts[1]) ?? 0.0,
-            ),
-            EndLocation: LatLng(
-              double.tryParse(endParts[0]) ?? 0.0,
-              double.tryParse(endParts[1]) ?? 0.0,
-            ),
-            Status: data.string('Status') ?? '',
-            proofs: (dataMap['proofs'] as List<dynamic>? ?? [])
-                .map((e) => Proof(
-              message: e['message'] ?? '',
-              mediaPaths: List<String>.from(e['mediaPaths'] ?? []),
-            ))
-                .toList(),
-          ));
-        }
+        tasks.add(Task(
+          id: data.string('id'),
+          title: data.string('title') ?? '',
+          description: data.string('description') ?? '',
+          volunteer: data.integer('volunteer'),
+          volunteersAccepted: data.integer('volunteersAccepted'),
+          startAddress: data.string('StartAddress') ?? '',
+          endAddress: data.string('EndAddress') ?? '',
+          startLocation: LatLng(
+            double.tryParse(startParts[0]) ?? 0.0,
+            double.tryParse(startParts[1]) ?? 0.0,
+          ),
+          endLocation: LatLng(
+            double.tryParse(endParts[0]) ?? 0.0,
+            double.tryParse(endParts[1]) ?? 0.0,
+          ),
+          status: data.string('Status') ?? '',
+          proofs: (dataMap['proofs'] as List<dynamic>? ?? [])
+              .map((e) => Proof(
+            message: e['message'] ?? '',
+            mediaPaths: List<String>.from(e['mediaPaths'] ?? []),
+          ))
+              .toList(),
+        ));
       }
-
+    
       yield tasks;
     }
   }
@@ -183,17 +180,17 @@ class TaskdbHelper {
       description: data?.string('description') ?? '',
       volunteer: data?.integer('volunteer') ?? 0,
       volunteersAccepted: data?.integer('volunteersAccepted') ?? 0,
-      StartAddress: data?.string('StartAddress') ?? '',
-      EndAddress: data?.string('EndAddress') ?? '',
-      StartLocation: LatLng(
+      startAddress: data?.string('StartAddress') ?? '',
+      endAddress: data?.string('EndAddress') ?? '',
+      startLocation: LatLng(
         double.tryParse(startParts[0]) ?? 0.0,
         double.tryParse(startParts[1]) ?? 0.0,
       ),
-      EndLocation: LatLng(
+      endLocation: LatLng(
         double.tryParse(endParts[0]) ?? 0.0,
         double.tryParse(endParts[1]) ?? 0.0,
       ),
-      Status: data?.string('Status') ?? '',
+      status: data?.string('Status') ?? '',
       proofs: (data?['proofs'] as List<dynamic>? ?? [])
           .map(
             (e) => Proof(
@@ -217,13 +214,13 @@ class TaskdbHelper {
       'description': updatedTask.description,
       'volunteer': updatedTask.volunteer,
       'volunteersAccepted': updatedTask.volunteersAccepted,
-      'StartAddress': updatedTask.StartAddress,
-      'EndAddress': updatedTask.EndAddress,
+      'StartAddress': updatedTask.startAddress,
+      'EndAddress': updatedTask.endAddress,
       'StartLocation':
-          '${updatedTask.StartLocation.latitude},${updatedTask.StartLocation.longitude}',
+          '${updatedTask.startLocation.latitude},${updatedTask.startLocation.longitude}',
       'EndLocation':
-          '${updatedTask.EndLocation.latitude},${updatedTask.EndLocation.longitude}',
-      'Status': updatedTask.Status,
+          '${updatedTask.endLocation.latitude},${updatedTask.endLocation.longitude}',
+      'Status': updatedTask.status,
       'proofs': updatedTask.proofs
           .map(
             (proof) => {
@@ -237,7 +234,7 @@ class TaskdbHelper {
     await collection.saveDocument(doc);
     debugPrint("Task updated in Couchbase: ${updatedTask.title}");
 
-    if (updatedTask.Status == 'Completed') {
+    if (updatedTask.status == 'Completed') {
       final query = QueryBuilder.createAsync()
           .selectAllDistinct([SelectResult.expression(Meta.id)])
           .from(DataSource.collection(collection))

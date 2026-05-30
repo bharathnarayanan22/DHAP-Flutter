@@ -7,19 +7,19 @@ class CreateTaskEvent1 extends CoordinatorEvent {
   final String title;
   final String description;
   final int volunteer;
-  final String StartAddress;
-  final String EndAddress;
-  final LatLng StartLocation;
-  final LatLng EndLocation;
+  final String startAddress;
+  final String endAddress;
+  final LatLng startLocation;
+  final LatLng endLocation;
 
   CreateTaskEvent1({
     required this.title,
     required this.description,
     required this.volunteer,
-    required this.StartAddress,
-    required this.EndAddress,
-    required this.StartLocation,
-    required this.EndLocation,
+    required this.startAddress,
+    required this.endAddress,
+    required this.startLocation,
+    required this.endLocation,
   });
 }
 

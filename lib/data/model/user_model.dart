@@ -1,6 +1,6 @@
 import 'package:uuid/uuid.dart';
 
-final uuid = Uuid();
+const uuid = Uuid();
 class User {
   //static int Counter = 100;
   final String id;

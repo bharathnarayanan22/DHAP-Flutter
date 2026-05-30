@@ -1,8 +1,10 @@
+import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:dhap_flutter_project/features/common/bloc/commonBloc.dart';
-import 'package:dhap_flutter_project/features/common/bloc/commonState.dart';
-import 'package:dhap_flutter_project/features/common/bloc/commonEvent.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:dhap_flutter_project/features/common/bloc/common_bloc.dart';
+import 'package:dhap_flutter_project/features/common/bloc/common_state.dart';
+import 'package:dhap_flutter_project/features/common/bloc/common_event.dart';
 
 class NotificationsPage extends StatelessWidget {
   const NotificationsPage({super.key});
@@ -12,12 +14,12 @@ class NotificationsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Latest News'),
-        backgroundColor: const Color(0xFF0A2744),
+        backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
       body: BlocProvider(
-        create: (context) => commonBloc()..add(FetchNewsEvent()),
-        child: BlocBuilder<commonBloc, commonState>(
+        create: (context) => CommonBloc()..add(FetchNewsEvent()),
+        child: BlocBuilder<CommonBloc, CommonState>(
           builder: (context, state) {
             if (state is FetchNewsLoading) {
               return const Center(child: CircularProgressIndicator());
@@ -56,8 +58,12 @@ class NotificationsPage extends StatelessWidget {
                                 child: const Text('Close'),
                               ),
                               TextButton(
-                                onPressed: () {
+                                onPressed: () async {
                                   final url = Uri.parse(news['url']);
+                                  if (await canLaunchUrl(url)) {
+                                    await launchUrl(url,
+                                        mode: LaunchMode.externalApplication);
+                                  }
                                 },
                                 child: const Text('Open'),
                               ),
@@ -69,7 +75,7 @@ class NotificationsPage extends StatelessWidget {
                   );
                 },
               );
-            } else if (state is commonFailure) {
+            } else if (state is CommonFailure) {
               return Center(
                 child: Text(state.error, style: const TextStyle(color: Colors.red)),
               );

@@ -1,5 +1,5 @@
 import 'package:cbl/cbl.dart';
-import 'package:dhap_flutter_project/data/db/CouchbaseCore_helper.dart';
+import 'package:dhap_flutter_project/data/db/couchbase_core_helper.dart';
 import 'package:dhap_flutter_project/data/model/request_model.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:latlong2/latlong.dart';
@@ -33,9 +33,8 @@ class RequestdbHelper {
   Future<List<Request>> getAllRequests() async {
     final db = await _core.database;
     final collection = await db.defaultCollection;
-    final dbName = 'dhap';
 
-    final query = await QueryBuilder.createAsync()
+    final query = QueryBuilder.createAsync()
         .select(SelectResult.all())
         .from(DataSource.collection(collection))
         .where(
@@ -86,51 +85,49 @@ class RequestdbHelper {
         .from(DataSource.collection(collection))
         .where(Expression.property('type').equalTo(Expression.string('request')));
 
-    final listener = await query.changes();
+    final listener = query.changes();
 
     await for (final change in listener.asBroadcastStream()) {
-      final results = await change.results?.allResults();
+      final results = await change.results.allResults();
       final List<Request> requests = [];
 
-      if (results != null) {
-        for (final row in results) {
-          final data = row.dictionary(collection.name);
+      for (final row in results) {
+        final data = row.dictionary(collection.name);
 
-          if (data != null) {
-            final dataMap = Map<String, dynamic>.from(data.toPlainMap());
-            final geoParts = (dataMap['location'] as String? ?? "0,0").split(',');
+        if (data != null) {
+          final dataMap = Map<String, dynamic>.from(data.toPlainMap());
+          final geoParts = (dataMap['location'] as String? ?? "0,0").split(',');
 
-            requests.add(
-              Request(
-                id: data.string('id') ?? '',
-                resource: data.string('resource') ?? '',
-                quantity: data.integer('quantity'),
-                address: data.string('address') ?? '',
-                description: data.string('description') ?? '',
-                location: LatLng(
-                  double.tryParse(geoParts[0]) ?? 0.0,
-                  double.tryParse(geoParts[1]) ?? 0.0,
-                ),
-                status: data.string('status') ?? '',
-                responseIds: List<String>.from(
-                  data.array('responseIds')?.toList() ?? [],
-                ),
+          requests.add(
+            Request(
+              id: data.string('id') ?? '',
+              resource: data.string('resource') ?? '',
+              quantity: data.integer('quantity'),
+              address: data.string('address') ?? '',
+              description: data.string('description') ?? '',
+              location: LatLng(
+                double.tryParse(geoParts[0]) ?? 0.0,
+                double.tryParse(geoParts[1]) ?? 0.0,
               ),
-            );
-          }
+              status: data.string('status') ?? '',
+              responseIds: List<String>.from(
+                data.array('responseIds')?.toList() ?? [],
+              ),
+            ),
+          );
         }
       }
-      yield requests;
+          yield requests;
     }
   }
 
 
-  Future<void> AddResponseID(String requestId, String responseId) async {
+  Future<void> addResponseId(String requestId, String responseId) async {
     final db = await _core.database;
     final collection = await db.defaultCollection;
     debugPrint('DB: ${db.name}');
     debugPrint("Adding response ID $responseId to request $requestId");
-    final doc = await collection.document('$requestId');
+    final doc = await collection.document(requestId);
     debugPrint("Request document: $doc");
     if (doc == null) {
       debugPrint("Request not found: $requestId");

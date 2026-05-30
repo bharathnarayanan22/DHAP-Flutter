@@ -3,7 +3,7 @@ import 'package:dhap_flutter_project/data/model/user_model.dart';
 
 
 class UserRepository {
-  final Userdb_helper _dbHelper = Userdb_helper();
+  final UserDbHelper _dbHelper = UserDbHelper();
 
   Future<void> addUser(User user) async {
     await _dbHelper.saveUser(user);

@@ -1,15 +1,16 @@
+import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'package:dhap_flutter_project/data/db/sessiondb_helper.dart';
 import 'package:dhap_flutter_project/data/model/user_model.dart';
 import 'package:dhap_flutter_project/features/auth/presentation/pages/auth_page.dart';
-import 'package:dhap_flutter_project/features/common/bloc/commonBloc.dart';
-import 'package:dhap_flutter_project/features/common/bloc/commonEvent.dart';
-import 'package:dhap_flutter_project/features/common/bloc/commonState.dart';
+import 'package:dhap_flutter_project/features/common/bloc/common_bloc.dart';
+import 'package:dhap_flutter_project/features/common/bloc/common_event.dart';
+import 'package:dhap_flutter_project/features/common/bloc/common_state.dart';
 import 'package:dhap_flutter_project/features/common/presentation/pages/profile_page.dart';
-import 'package:dhap_flutter_project/features/common/presentation/widgets/drawerList.dart';
-import 'package:dhap_flutter_project/features/common/presentation/widgets/coordinatorDashboard.dart';
-import 'package:dhap_flutter_project/features/common/presentation/widgets/donorDashboard.dart';
-import 'package:dhap_flutter_project/features/common/presentation/widgets/switchButton.dart';
-import 'package:dhap_flutter_project/features/common/presentation/widgets/volunteerDashboard.dart';
+import 'package:dhap_flutter_project/features/common/presentation/widgets/drawer_list.dart';
+import 'package:dhap_flutter_project/features/common/presentation/widgets/coordinator_dashboard.dart';
+import 'package:dhap_flutter_project/features/common/presentation/widgets/donor_dashboard.dart';
+import 'package:dhap_flutter_project/features/common/presentation/widgets/switch_button.dart';
+import 'package:dhap_flutter_project/features/common/presentation/widgets/volunteer_dashboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -36,7 +37,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<commonBloc, commonState>(
+    return BlocConsumer<CommonBloc, CommonState>(
       listener: (context, state) {
         if (state is SwitchRoleSuccess) {
           ScaffoldMessenger.of(
@@ -51,7 +52,7 @@ class _DashboardPageState extends State<DashboardPage> {
               builder: (_) => DashboardPage(userDetails: currentUser),
             ),
           );
-        } else if (state is commonFailure) {
+        } else if (state is CommonFailure) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(state.error), backgroundColor: Colors.red),
           );
@@ -65,12 +66,12 @@ class _DashboardPageState extends State<DashboardPage> {
             appBar: AppBar(
               title: Text("$role Dashboard"),
               foregroundColor: Colors.white,
-              backgroundColor: Color(0xFF0A2744),
+              backgroundColor: AppColors.primary,
               actions: [
-                IconButton(icon: Icon(Icons.notifications), onPressed: () {
+                IconButton(icon: const Icon(Icons.notifications), onPressed: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (context) => NotificationsPage(),
+                      builder: (context) => const NotificationsPage(),
                     ),
                   );
                 }),
@@ -85,7 +86,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (context) => BlocProvider(
-                            create: (context) => commonBloc(),
+                            create: (context) => CommonBloc(),
                             child: ProfilePage(user: currentUser),
                           ),
                         ),
@@ -99,7 +100,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         right: 16,
                       ),
                       decoration: const BoxDecoration(
-                        color: Color(0xFF0A2744),
+                        color: AppColors.primary,
                       ),
                       child: Row(
                         children: [
@@ -107,11 +108,11 @@ class _DashboardPageState extends State<DashboardPage> {
                             radius: 30,
                             backgroundColor: Colors.grey[300],
                             child: Text(
-                              "${(currentUser.name).isNotEmpty == true ? (currentUser.name).substring(0, 1).toUpperCase() : 'U'}",
+                              (currentUser.name).isNotEmpty == true ? (currentUser.name).substring(0, 1).toUpperCase() : 'U',
                               style: const TextStyle(
                                 fontSize: 30,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0A2744),
+                                color: AppColors.primary,
                               ),
                             ),
                           ),
@@ -122,7 +123,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  "${currentUser.name}",
+                                  currentUser.name,
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 18,
@@ -151,7 +152,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           role: role,
                           userDetails: currentUser,
                           onRefresh: () =>
-                              context.read<commonBloc>()
+                              context.read<CommonBloc>()
                                 ..add(FetchDataEvent()),
                         ),
                       ],
@@ -165,10 +166,11 @@ class _DashboardPageState extends State<DashboardPage> {
                       style: TextStyle(color: Colors.red),
                     ),
                     onTap: () async {
-                      final sessionHelper = Sessiondb_helper();
+                      final sessionHelper = SessionDbHelper();
                       await sessionHelper.clearSession();
+                      if (!context.mounted) return;
                       Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(builder: (context) => AuthPage()),
+                        MaterialPageRoute(builder: (context) => const AuthPage()),
                         (route) => false,
                       );
                     },
@@ -184,7 +186,7 @@ class _DashboardPageState extends State<DashboardPage> {
               children: [
                 if (role == 'Volunteer' || role == 'Donor')
                   BlocProvider.value(
-                    value: context.read<commonBloc>(),
+                    value: context.read<CommonBloc>(),
                     child: SwitchButton(
                       userDetails: currentUser,
                       onSwitch: () async {
@@ -192,7 +194,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             ? "Donor"
                             : "Volunteer";
 
-                        context.read<commonBloc>().add(
+                        context.read<CommonBloc>().add(
                           SwitchRoleSubmitted(
                             email: currentUser.email,
                             newRole: newRole,
@@ -210,7 +212,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     height: 40,
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [Color(0xFF0A2744), Color(0xFF4A90E2)],
+                        colors: [AppColors.primary, AppColors.accent],
                       ),
                       borderRadius: BorderRadius.all(Radius.circular(20)),
                     ),
@@ -223,7 +225,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         showDialog(
                           context: context,
                           builder: (dialogCtx) => BlocProvider.value(
-                            value: context.read<commonBloc>(),
+                            value: context.read<CommonBloc>(),
                             child: AlertDialog(
                               title: const Text('Apply for Coordinator Role'),
                               content: currentUser.isSubmitted == true
@@ -250,7 +252,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                     onPressed: () {
                                       final message = msgController.text.trim();
                                       if (message.isNotEmpty) {
-                                        context.read<commonBloc>().add(
+                                        context.read<CommonBloc>().add(
                                           BecomeCoSubmitted(
                                             email: currentUser.email,
                                             message: message,
@@ -263,7 +265,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                       }
                                     },
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF0A2744),
+                                      backgroundColor: AppColors.primary,
                                       foregroundColor: Colors.white,
                                     ),
                                     child: const Text('Submit'),
@@ -291,11 +293,11 @@ class _DashboardPageState extends State<DashboardPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1000),
                 child: switch (role) {
-                  'Coordinator' => coordinatorDashboard(
+                  'Coordinator' => CoordinatorDashboard(
                     userDetails: currentUser,
                   ),
-                  'Volunteer' => volunteerDashboard(userDetails: currentUser),
-                  'Donor' => donorDashboard(userDetails: currentUser),
+                  'Volunteer' => VolunteerDashboard(userDetails: currentUser),
+                  'Donor' => DonorDashboard(userDetails: currentUser),
                   _ => Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,

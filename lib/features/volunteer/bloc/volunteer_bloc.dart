@@ -10,49 +10,49 @@ final TaskRepository _taskRepository = TaskRepository();
 final UserRepository _userRepository = UserRepository();
 
 
-class volunteerBloc extends Bloc<volunteerEvent, volunteerState> {
-  volunteerBloc() : super(volunteerInitial()) {
+class VolunteerBloc extends Bloc<VolunteerEvent, VolunteerState> {
+  VolunteerBloc() : super(VolunteerInitial()) {
     on<FetchPendingTasksEvent>((event, emit) async {
-      emit(volunteerLoading());
+      emit(VolunteerLoading());
       try {
         final tasks = await _taskRepository.getAllTasks();
         final pendingTasks = tasks
             .where(
               (task) =>
-                  task.Status == 'Pending' || task.Status == 'In Progress' && task.volunteer > task.volunteersAccepted,
+                  task.status == 'Pending' || task.status == 'In Progress' && task.volunteer > task.volunteersAccepted,
             )
             .toList();
         emit(
-          volunteerSuccess(
+          VolunteerSuccess(
             message: 'Tasks fetched successfully',
             tasks: pendingTasks,
           ),
         );
       } catch (e) {
-        emit(volunteerFailure(error: e.toString()));
+        emit(VolunteerFailure(error: e.toString()));
       }
     });
 
     on<FetchMyTasksEvent>((event, emit) async {
-      emit(volunteerLoading());
+      emit(VolunteerLoading());
       try {
         final tasks = await _taskRepository.getAllTasks();
-        print("All tasks: $tasks");
-        print("Task ID: ${event.taskIds}");
+        debugPrint("All tasks: $tasks");
+        debugPrint("Task ID: ${event.taskIds}");
         final myTasks = tasks
             .where(
               (task) => event.taskIds.contains(task.id),
             )
             .toList();
-        print("My tasks: $myTasks");
+        debugPrint("My tasks: $myTasks");
         emit(
-          volunteerSuccess(
+          VolunteerSuccess(
             message: 'Tasks fetched successfully',
             tasks: myTasks,
           ),
         );
       } catch (e) {
-        emit(volunteerFailure(error: e.toString()));
+        emit(VolunteerFailure(error: e.toString()));
       }
     });
 
@@ -74,32 +74,32 @@ class volunteerBloc extends Bloc<volunteerEvent, volunteerState> {
 
         task.proofs = [...task.proofs, newProof];
 
-        task.Status = "In Verification";
+        task.status = "In Verification";
 
         await _taskRepository.updateTask(task);
 
-        print("task: ${newProof.mediaPaths}");
+        debugPrint("task: ${newProof.mediaPaths}");
 
         emit(SubmissionSuccess(
           message: "Proof submitted successfully",
           tasks: tasks,
         ));
       } catch (e) {
-        emit(volunteerFailure(error: e.toString()));
+        emit(VolunteerFailure(error: e.toString()));
       }
     });
 
     on<AcceptTaskEvent>((event, emit) async {
       try {
-        emit(volunteerLoading());
+        emit(VolunteerLoading());
         await _userRepository.acceptTask(event.taskId, event.userEmail);
         final updatedUser = await _userRepository.getUserByEmail(event.userEmail);
-        print('=> UpdatedUser: ${updatedUser?.taskIds ?? 'null'} ');
+        debugPrint('=> UpdatedUser: ${updatedUser?.taskIds ?? 'null'} ');
 
         final allTasks = await _taskRepository.getAllTasks();
         final myUpdatedTasks = allTasks
             .where(
-              (task) => task.Status == 'Pending' || task.Status == 'In Progress' && task.volunteer > task.volunteersAccepted,
+              (task) => task.status == 'Pending' || task.status == 'In Progress' && task.volunteer > task.volunteersAccepted,
         )
             .toList();
 
@@ -110,13 +110,13 @@ class volunteerBloc extends Bloc<volunteerEvent, volunteerState> {
             )
         );
         emit(
-            volunteerSuccess(
+            VolunteerSuccess(
               message: "Task accepted successfully",
               tasks: myUpdatedTasks,
             )
         );
       } catch (e) {
-        emit(volunteerFailure(error: e.toString()));
+        emit(VolunteerFailure(error: e.toString()));
       }
 
     });

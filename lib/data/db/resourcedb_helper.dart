@@ -1,5 +1,5 @@
 import 'package:cbl/cbl.dart';
-import 'package:dhap_flutter_project/data/db/CouchbaseCore_helper.dart';
+import 'package:dhap_flutter_project/data/db/couchbase_core_helper.dart';
 import 'package:dhap_flutter_project/data/model/resource_model.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:latlong2/latlong.dart';
@@ -19,8 +19,8 @@ class ResourcedbHelper {
         'resource': resource.resource,
         'quantity': resource.quantity,
         'address': resource.address,
-        'DonorName': resource.DonorName,
-        'ResourceType': resource.ResourceType,
+        'DonorName': resource.donorName,
+        'ResourceType': resource.resourceType,
         'location': '${resource.location.latitude},${resource.location.longitude}',
       },
     );
@@ -34,9 +34,8 @@ class ResourcedbHelper {
     final db = await _core.database;
     final collection = await db.defaultCollection;
 
-    final dbName = 'dhap';
 
-    final query = await QueryBuilder.createAsync()
+    final query = QueryBuilder.createAsync()
         .select(SelectResult.all())
         .from(DataSource.collection(collection))
         .where(
@@ -71,8 +70,8 @@ class ResourcedbHelper {
           resource: data.string('resource') ?? '',
           quantity: data.integer('quantity'),
           address: data.string('address') ?? '',
-          DonorName: data.string('DonorName') ?? '',
-          ResourceType: data.string('ResourceType') ?? '',
+          donorName: data.string('DonorName') ?? '',
+          resourceType: data.string('ResourceType') ?? '',
           location: LatLng(lat, lng),
         ),
       );
@@ -93,39 +92,37 @@ class ResourcedbHelper {
     final listener = query.changes();
 
     await for (final change in listener.asBroadcastStream()) {
-      final results = await change.results?.allResults();
+      final results = await change.results.allResults();
       final List<ResourceModel> resources = [];
 
-      if (results != null) {
-        for (final row in results) {
-          final data = row.dictionary(collection.name);
-          if (data == null) continue;
+      for (final row in results) {
+        final data = row.dictionary(collection.name);
+        if (data == null) continue;
 
-          final dataMap = Map<String, dynamic>.from(data.toPlainMap());
-          double lat = 0.0, lng = 0.0;
+        final dataMap = Map<String, dynamic>.from(data.toPlainMap());
+        double lat = 0.0, lng = 0.0;
 
-          final locationRaw = dataMap['location'];
-          if (locationRaw is String) {
-            final parts = locationRaw.split(',');
-            lat = double.tryParse(parts[0]) ?? 0.0;
-            lng = double.tryParse(parts[1]) ?? 0.0;
-          } else if (locationRaw is Map) {
-            lat = (locationRaw['latitude'] as num?)?.toDouble() ?? 0.0;
-            lng = (locationRaw['longitude'] as num?)?.toDouble() ?? 0.0;
-          }
-
-          resources.add(ResourceModel(
-            id: data.string('id') ?? '',
-            resource: data.string('resource') ?? '',
-            quantity: data.integer('quantity'),
-            address: data.string('address') ?? '',
-            DonorName: data.string('DonorName') ?? '',
-            ResourceType: data.string('ResourceType') ?? '',
-            location: LatLng(lat, lng),
-          ));
+        final locationRaw = dataMap['location'];
+        if (locationRaw is String) {
+          final parts = locationRaw.split(',');
+          lat = double.tryParse(parts[0]) ?? 0.0;
+          lng = double.tryParse(parts[1]) ?? 0.0;
+        } else if (locationRaw is Map) {
+          lat = (locationRaw['latitude'] as num?)?.toDouble() ?? 0.0;
+          lng = (locationRaw['longitude'] as num?)?.toDouble() ?? 0.0;
         }
-      }
 
+        resources.add(ResourceModel(
+          id: data.string('id') ?? '',
+          resource: data.string('resource') ?? '',
+          quantity: data.integer('quantity'),
+          address: data.string('address') ?? '',
+          donorName: data.string('DonorName') ?? '',
+          resourceType: data.string('ResourceType') ?? '',
+          location: LatLng(lat, lng),
+        ));
+      }
+    
       debugPrint("Updated Resources (${resources.length})");
       yield resources;
     }

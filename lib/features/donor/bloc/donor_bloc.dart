@@ -6,6 +6,7 @@ import 'package:dhap_flutter_project/data/repository/response_repository.dart';
 import 'package:dhap_flutter_project/data/repository/user_repository.dart';
 import 'package:dhap_flutter_project/features/donor/bloc/donor_event.dart';
 import 'package:dhap_flutter_project/features/donor/bloc/donor_state.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 final ResourceRepository _resourceRepository = ResourceRepository();
@@ -22,23 +23,22 @@ class DonorBloc extends Bloc<DonorEvent, DonorState> {
           resource: event.resource,
           quantity: event.quantity,
           address: event.address,
-          DonorName: event.DonorName,
+          donorName: event.donorName,
           location: event.location,
-          ResourceType: event.ResourceType
+          resourceType: event.resourceType
         );
         if (resource.resource.isEmpty ||
             resource.quantity == 0 ||
-            resource.address.isEmpty ||
-            resource.location == null) {
-          emit(DonorFailure(error: 'All fields are required'));
+            resource.address.isEmpty) {
+          emit(const DonorFailure(error: 'All fields are required'));
           return;
         } else {
           final String resourceId = await _resourceRepository.addResource(resource);
-          print('Resource donated successfully');
+          debugPrint('Resource donated successfully');
           await _userRepository.addResource(resourceId, event.userEmail);
           final updatedUser = await _userRepository.getUserByEmail(event.userEmail);
 
-          print('Updated user after resource add: ${updatedUser?.resourceIds}');
+          debugPrint('Updated user after resource add: ${updatedUser?.resourceIds}');
           emit(DonorSuccess(message: 'Resource Donated successfully', user: updatedUser!));
         }
       } catch (e) {
@@ -77,16 +77,15 @@ class DonorBloc extends Bloc<DonorEvent, DonorState> {
           address: event.address,
           location: event.location,
         );
-        if (response.requestId == 0 ||
+        if (response.requestId.isEmpty ||
             response.responderName.isEmpty ||
             response.message.isEmpty ||
-            response.quantityProvided == 0 ||
-            response.location == null) {
-          emit(DonorFailure(error: 'All fields are required'));
+            response.quantityProvided == 0) {
+          emit(const DonorFailure(error: 'All fields are required'));
           return;
         } else {
           final String responseId = await _responseRepository.addResponse(response);
-          print('Response created successfully');
+          debugPrint('Response created successfully');
           await _userRepository.addResource(responseId, event.userEmail);
           final allRequests = await _requestRepository.getAllRequests();
 

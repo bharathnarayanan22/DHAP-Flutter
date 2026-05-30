@@ -1,8 +1,8 @@
 import 'package:cbl/cbl.dart';
-import 'package:dhap_flutter_project/data/db/CouchbaseCore_helper.dart';
+import 'package:dhap_flutter_project/data/db/couchbase_core_helper.dart';
 import 'package:flutter/cupertino.dart';
 
-class Sessiondb_helper {
+class SessionDbHelper {
   final _core = CouchbaseCoreHelper();
 
   Future<void> saveSession(String email, String role) async {

@@ -1,7 +1,7 @@
 import 'package:latlong2/latlong.dart';
 import 'package:uuid/uuid.dart';
 
-final uuid = Uuid();
+const uuid = Uuid();
 class ResourceModel {
  // static int _counter = 300;
   final String id;
@@ -9,8 +9,8 @@ class ResourceModel {
   final int quantity;
   final String address;
   final LatLng location;
-  final String DonorName;
-  final String ResourceType;
+  final String donorName;
+  final String resourceType;
 
   ResourceModel({
     String? id,
@@ -18,7 +18,7 @@ class ResourceModel {
     required this.quantity,
     required this.address,
     required this.location,
-    required this.DonorName,
-    required this.ResourceType,
+    required this.donorName,
+    required this.resourceType,
   }) : id = id ?? uuid.v4();
 }

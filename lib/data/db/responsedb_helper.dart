@@ -1,5 +1,5 @@
 import 'package:cbl/cbl.dart';
-import 'package:dhap_flutter_project/data/db/CouchbaseCore_helper.dart';
+import 'package:dhap_flutter_project/data/db/couchbase_core_helper.dart';
 import 'package:dhap_flutter_project/data/model/response_model.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:latlong2/latlong.dart';
@@ -34,9 +34,8 @@ class ResponsedbHelper {
     final db = await _core.database;
     final collection = await db.defaultCollection;
 
-    final dbName = 'dhap';
 
-    final query = await QueryBuilder.createAsync()
+    final query = QueryBuilder.createAsync()
         .select(SelectResult.all())
         .from(DataSource.collection(collection))
         .where(
@@ -86,33 +85,31 @@ class ResponsedbHelper {
     final listener = query.changes();
 
     await for (final change in listener.asBroadcastStream()) {
-      final results = await change.results?.allResults();
+      final results = await change.results.allResults();
       final List<ResponseModel> responses = [];
 
-      if (results != null) {
-        for (final row in results) {
-          final data = row.dictionary(collection.name);
-          if (data == null) continue;
+      for (final row in results) {
+        final data = row.dictionary(collection.name);
+        if (data == null) continue;
 
-          final dataMap = Map<String, dynamic>.from(data.toPlainMap());
-          final geoParts = (dataMap['location'] as String? ?? "0,0").split(',');
+        final dataMap = Map<String, dynamic>.from(data.toPlainMap());
+        final geoParts = (dataMap['location'] as String? ?? "0,0").split(',');
 
-          responses.add(ResponseModel(
-            id: data.string('id'),
-            requestId: data.string('requestId') ?? '',
-            responderName: data.string('responderName') ?? '',
-            message: data.string('message') ?? '',
-            quantityProvided: data.integer('quantityProvided'),
-            address: data.string('address') ?? '',
-            taskAssigned: data.boolean('taskAssigned'),
-            location: LatLng(
-              double.tryParse(geoParts[0]) ?? 0.0,
-              double.tryParse(geoParts[1]) ?? 0.0,
-            ),
-          ));
-        }
+        responses.add(ResponseModel(
+          id: data.string('id'),
+          requestId: data.string('requestId') ?? '',
+          responderName: data.string('responderName') ?? '',
+          message: data.string('message') ?? '',
+          quantityProvided: data.integer('quantityProvided'),
+          address: data.string('address') ?? '',
+          taskAssigned: data.boolean('taskAssigned'),
+          location: LatLng(
+            double.tryParse(geoParts[0]) ?? 0.0,
+            double.tryParse(geoParts[1]) ?? 0.0,
+          ),
+        ));
       }
-
+    
       debugPrint("Updated Responses (${responses.length})");
       yield responses;
     }
@@ -124,7 +121,7 @@ class ResponsedbHelper {
     final db = await _core.database;
     final collection = await db.defaultCollection;
 
-    final query = await QueryBuilder.createAsync()
+    final query = QueryBuilder.createAsync()
         .select(SelectResult.all())
         .from(DataSource.collection(collection))
         .where(

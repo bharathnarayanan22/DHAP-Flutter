@@ -1,5 +1,5 @@
 import 'package:cbl/cbl.dart';
-import 'package:dhap_flutter_project/data/db/CouchbaseCore_helper.dart';
+import 'package:dhap_flutter_project/data/db/couchbase_core_helper.dart';
 import 'package:dhap_flutter_project/data/model/application_model.dart';
 import 'package:flutter/cupertino.dart';
 
@@ -81,7 +81,7 @@ class ApplicationDbHelper {
     final db = await _core.database;
     final collection = await db.defaultCollection;
 
-    final query = await QueryBuilder.createAsync()
+    final query = QueryBuilder.createAsync()
         .select(SelectResult.all())
         .from(DataSource.collection(collection))
         .where(Expression.property('type')

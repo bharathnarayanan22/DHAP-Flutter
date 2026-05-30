@@ -1,5 +1,6 @@
-import 'package:dhap_flutter_project/features/auth/presentation/widgets/customTextField.dart';
-import 'package:dhap_flutter_project/features/common/bloc/commonBloc.dart';
+import 'package:dhap_flutter_project/core/theme/app_colors.dart';
+import 'package:dhap_flutter_project/features/auth/presentation/widgets/custom_text_field.dart';
+import 'package:dhap_flutter_project/features/common/bloc/common_bloc.dart';
 import 'package:dhap_flutter_project/features/common/presentation/pages/dashboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,10 +10,10 @@ import '../../bloc/auth_event.dart';
 import '../../bloc/auth_state.dart';
 
 class SignupForm extends StatefulWidget {
-  SignupForm({super.key});
+  const SignupForm({super.key});
 
   @override
-  _SignupFormState createState() => _SignupFormState();
+  State<SignupForm> createState() => _SignupFormState();
 }
 
 class _SignupFormState extends State<SignupForm> {
@@ -144,12 +145,12 @@ class _SignupFormState extends State<SignupForm> {
             labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
             filled: true,
             fillColor: Colors.grey[100],
-            prefixIcon: const Icon(Icons.work, color: Color(0xFF0A2744)),
+            prefixIcon: const Icon(Icons.work, color: AppColors.primary),
             enabledBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFF0A2744), width: 3),
+              borderSide: BorderSide(color: AppColors.primary, width: 3),
             ),
             focusedBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFF4A90E2), width: 2),
+              borderSide: BorderSide(color: AppColors.accent, width: 2),
             ),
             errorBorder: const UnderlineInputBorder(
               borderSide: BorderSide(color: Colors.red, width: 1.5),
@@ -187,7 +188,7 @@ class _SignupFormState extends State<SignupForm> {
         ElevatedButton(
           onPressed: _nextStep,
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF0A2744),
+            backgroundColor: AppColors.primary,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -196,7 +197,7 @@ class _SignupFormState extends State<SignupForm> {
           child: Container(
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF0A2744), Color(0xFF4A90E2)],
+                colors: [AppColors.primary, AppColors.accent],
               ),
               borderRadius: BorderRadius.circular(12),
             ),
@@ -265,7 +266,7 @@ class _SignupFormState extends State<SignupForm> {
         ElevatedButton(
             onPressed: _previousStep,
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF0A2744),
+            backgroundColor: AppColors.primary,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -274,7 +275,7 @@ class _SignupFormState extends State<SignupForm> {
           child: Container(
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF0A2744), Color(0xFF4A90E2)],
+                colors: [AppColors.primary, AppColors.accent],
               ),
               borderRadius: BorderRadius.circular(12),
             ),
@@ -309,7 +310,7 @@ class _SignupFormState extends State<SignupForm> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(state.message, style: GoogleFonts.poppins()),
-                  backgroundColor: const Color(0xFF4A90E2),
+                  backgroundColor: AppColors.accent,
                 ),
               );
 
@@ -317,7 +318,7 @@ class _SignupFormState extends State<SignupForm> {
                 context,
                 MaterialPageRoute(
                   builder: (_) => BlocProvider(
-                    create: (_) => commonBloc(),
+                    create: (_) => CommonBloc(),
                     child: DashboardPage(userDetails: state.user),
                   ),
                 ),
@@ -334,7 +335,7 @@ class _SignupFormState extends State<SignupForm> {
           builder: (context, state) {
             if (state is AuthLoading) {
               return const CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0A2744)),
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
               );
             }
             return ElevatedButton(
@@ -354,7 +355,7 @@ class _SignupFormState extends State<SignupForm> {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0A2744),
+                backgroundColor: AppColors.primary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -363,7 +364,7 @@ class _SignupFormState extends State<SignupForm> {
               child: Container(
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF0A2744), Color(0xFF4A90E2)],
+                    colors: [AppColors.primary, AppColors.accent],
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),

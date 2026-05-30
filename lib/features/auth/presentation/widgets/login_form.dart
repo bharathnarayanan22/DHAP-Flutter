@@ -1,5 +1,6 @@
-import 'package:dhap_flutter_project/features/auth/presentation/widgets/customTextField.dart';
-import 'package:dhap_flutter_project/features/common/bloc/commonBloc.dart';
+import 'package:dhap_flutter_project/core/theme/app_colors.dart';
+import 'package:dhap_flutter_project/features/auth/presentation/widgets/custom_text_field.dart';
+import 'package:dhap_flutter_project/features/common/bloc/common_bloc.dart';
 import 'package:dhap_flutter_project/features/common/presentation/pages/dashboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,10 +10,10 @@ import '../../bloc/auth_event.dart';
 import '../../bloc/auth_state.dart';
 
 class LoginForm extends StatefulWidget {
-  LoginForm({super.key});
+  const LoginForm({super.key});
 
   @override
-  _LoginFormState createState() => _LoginFormState();
+  State<LoginForm> createState() => _LoginFormState();
 }
 
 class _LoginFormState extends State<LoginForm> {
@@ -53,7 +54,7 @@ class _LoginFormState extends State<LoginForm> {
             keyboardType: TextInputType.emailAddress,
           ),
 
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           CustomTextField(
             controller: _passwordController,
             labelText: "Password",
@@ -71,14 +72,14 @@ class _LoginFormState extends State<LoginForm> {
             //     //       state.message,
             //     //       style: GoogleFonts.poppins(),
             //     //     ),
-            //     //     backgroundColor: const Color(0xFF4A90E2),
+            //     //     backgroundColor: AppColors.accent,
             //     //   ),
             //     // );
             //     Navigator.pushReplacement(
             //       context,
             //       MaterialPageRoute(
             //         builder: (_) => BlocProvider(
-            //           create: (_) => commonBloc(),
+            //           create: (_) => CommonBloc(),
             //           child: DashboardPage(userDetails: state.user),
             //         ),
             //       ),
@@ -99,7 +100,7 @@ class _LoginFormState extends State<LoginForm> {
             listener: (context, state) async {
               if (state is AuthSuccess) {
                 final user = state.user;
-                print("user Role: ${user.isCoordinator}");
+                debugPrint("user Role: ${user.isCoordinator}");
                 if (user.isCoordinator) {
                   final selectedRole = await showDialog<String>(
                     context: context,
@@ -115,7 +116,7 @@ class _LoginFormState extends State<LoginForm> {
                               child: ElevatedButton(
                                 onPressed: () => Navigator.of(context).pop('Coordinator'),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF0A2744),
+                                  backgroundColor: AppColors.primary,
                                 ),
                                 child: const Text(
                                   'Coordinator',
@@ -128,7 +129,7 @@ class _LoginFormState extends State<LoginForm> {
                               child: ElevatedButton(
                                 onPressed: () => Navigator.of(context).pop('Employee'),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF0A2744),
+                                  backgroundColor: AppColors.primary,
                                 ),
                                 child: const Text(
                                   'Participant',
@@ -142,12 +143,13 @@ class _LoginFormState extends State<LoginForm> {
                     ),
                   );
 
+                  if (!context.mounted) return;
                   if (selectedRole == 'Coordinator') {
                     Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(
                         builder: (_) => BlocProvider.value(
-                          value: context.read<commonBloc>(),
+                          value: context.read<CommonBloc>(),
                           child: DashboardPage(userDetails: user.copyWith(role: 'Coordinator')),
                         ),
                       ),
@@ -157,7 +159,7 @@ class _LoginFormState extends State<LoginForm> {
                       context,
                       MaterialPageRoute(
                         builder: (_) => BlocProvider.value(
-                          value: context.read<commonBloc>(),
+                          value: context.read<CommonBloc>(),
                           child: DashboardPage(userDetails: user.copyWith(role:'Volunteer')),
                         ),
                       ),
@@ -167,7 +169,7 @@ class _LoginFormState extends State<LoginForm> {
                       context,
                       MaterialPageRoute(
                         builder: (_) => BlocProvider.value(
-                          value: context.read<commonBloc>(),
+                          value: context.read<CommonBloc>(),
                           child: DashboardPage(userDetails: user),
                         ),
                       ),
@@ -178,7 +180,7 @@ class _LoginFormState extends State<LoginForm> {
                     context,
                     MaterialPageRoute(
                       builder: (_) => BlocProvider.value(
-                        value: context.read<commonBloc>(),
+                        value: context.read<CommonBloc>(),
                         child: DashboardPage(userDetails: user),
                       ),
                     ),
@@ -199,7 +201,7 @@ class _LoginFormState extends State<LoginForm> {
             builder: (context, state) {
               if (state is AuthLoading) {
                 return const CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0A2744)),
+                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
                 );
               }
               return ElevatedButton(
@@ -213,7 +215,7 @@ class _LoginFormState extends State<LoginForm> {
                 },
                 style: ElevatedButton.styleFrom(
                   // minimumSize: const Size(double.infinity, 10),
-                  backgroundColor: const Color(0xFF0A2744),
+                  backgroundColor: AppColors.primary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -223,7 +225,7 @@ class _LoginFormState extends State<LoginForm> {
                   // width: MediaQuery.of(context).size.width,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF0A2744), Color(0xFF4A90E2)],
+                      colors: [AppColors.primary, AppColors.accent],
                     ),
                     borderRadius: BorderRadius.circular(12),
                   ),

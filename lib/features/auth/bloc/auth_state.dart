@@ -15,7 +15,7 @@ class AuthLoading extends AuthState {}
 class AuthSuccess extends AuthState {
   final String message;
   final User user;
-  AuthSuccess({required this.message, required this.user});
+  const AuthSuccess({required this.message, required this.user});
 
   @override
   List<Object> get props => [message, user];
@@ -23,12 +23,12 @@ class AuthSuccess extends AuthState {
 
 class AuthFailure extends AuthState {
   final String error;
-  AuthFailure({required this.error});
+  const AuthFailure({required this.error});
 }
 
 class AuthModeState extends AuthState {
   final bool isLogin;
-  AuthModeState({required this.isLogin});
+  const AuthModeState({required this.isLogin});
   @override
   List<Object> get props => [isLogin];
 }

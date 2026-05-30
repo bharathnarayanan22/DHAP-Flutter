@@ -1,15 +1,15 @@
-abstract class volunteerEvent {}
+abstract class VolunteerEvent {}
 
-class FetchPendingTasksEvent extends volunteerEvent{}
+class FetchPendingTasksEvent extends VolunteerEvent{}
 
-class FetchMyTasksEvent extends volunteerEvent{
+class FetchMyTasksEvent extends VolunteerEvent{
   final List<String> taskIds;
 
   FetchMyTasksEvent({required this.taskIds});
 
 }
 
-class SubmitProofEvent extends volunteerEvent {
+class SubmitProofEvent extends VolunteerEvent {
   final String taskId;
   final String message;
   final List<String> files;
@@ -21,7 +21,7 @@ class SubmitProofEvent extends volunteerEvent {
   });
 }
 
-class AcceptTaskEvent extends volunteerEvent {
+class AcceptTaskEvent extends VolunteerEvent {
   final String taskId;
   final String userEmail;
 

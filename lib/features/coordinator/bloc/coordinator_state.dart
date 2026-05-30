@@ -99,7 +99,7 @@ class FetchApplicationWithUserSuccess extends CoordinatorState {
   final List<User> users;
   final String message;
 
-  FetchApplicationWithUserSuccess({
+  const FetchApplicationWithUserSuccess({
     required this.applications,
     required this.users,
     required this.message,

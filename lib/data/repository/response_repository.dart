@@ -49,7 +49,7 @@ class ResponseRepository {
   Future<String> addResponse(ResponseModel response) async {
     final String id = await _dbHelper.addResponse(response);
     debugPrint("Response added: ${response.id}, ${response.requestId}");
-    await _requestdbHelper.AddResponseID(response.requestId, response.id);
+    await _requestdbHelper.addResponseId(response.requestId, response.id);
     return id;
   }
 

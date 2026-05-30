@@ -7,9 +7,9 @@ class AddResourceEvent extends DonorEvent {
   final int quantity;
   final String address;
   final LatLng location;
-  final String DonorName;
+  final String donorName;
   final String userEmail;
-  final String ResourceType;
+  final String resourceType;
 
 
   AddResourceEvent({
@@ -17,9 +17,9 @@ class AddResourceEvent extends DonorEvent {
     required this.quantity,
     required this.address,
     required this.location,
-    required this.DonorName,
+    required this.donorName,
     required this.userEmail,
-    required this.ResourceType,
+    required this.resourceType,
   });
 }
 
@@ -47,7 +47,6 @@ class RespondEvent extends DonorEvent {
     required this.userEmail,
   });
 
-  @override
   List<Object> get props => [requestId, message, quantityProvided, location, user, address, userEmail];
 }
 

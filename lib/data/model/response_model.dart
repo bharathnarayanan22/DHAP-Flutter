@@ -1,7 +1,7 @@
 import 'package:latlong2/latlong.dart';
 import 'package:uuid/uuid.dart';
 
-final uuid = Uuid();
+const uuid = Uuid();
 
 class ResponseModel {
  // static int _counter = 500;

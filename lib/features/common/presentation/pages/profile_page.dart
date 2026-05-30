@@ -1,10 +1,11 @@
+import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'package:dhap_flutter_project/data/model/user_model.dart';
 import 'package:flutter/material.dart';
 
-const Color primaryColor = Color(0xFF0A2744);
-const Color accentColor = Color(0xFF42A5F5);
-const Color successColor = Color(0xFF66BB6A);
-const Color warningColor = Color(0xFFFFC107);
+const Color primaryColor = AppColors.primary;
+const Color accentColor = AppColors.accent;
+const Color successColor = AppColors.success;
+const Color warningColor = AppColors.warning;
 
 class ProfilePage extends StatelessWidget {
   //final Map<String, dynamic> user;
@@ -36,7 +37,7 @@ class ProfilePage extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: primaryColor,
                   border: Border.all(color: Colors.white, width: 2),
-                  borderRadius: BorderRadius.only(
+                  borderRadius: const BorderRadius.only(
                     bottomLeft: Radius.circular(15),
                     bottomRight: Radius.circular(15),
                     // topLeft: Radius.circular(25),
@@ -95,7 +96,7 @@ class ProfilePage extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.email, color: accentColor, size: 20),
+                        const Icon(Icons.email, color: accentColor, size: 20),
                         const SizedBox(width: 15),
                         Expanded(
                           child: Column(
@@ -129,7 +130,7 @@ class ProfilePage extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.phone, color: accentColor, size: 20),
+                        const Icon(Icons.phone, color: accentColor, size: 20),
                         const SizedBox(width: 15),
                         Expanded(
                           child: Column(
@@ -163,7 +164,7 @@ class ProfilePage extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.location_on, color: accentColor, size: 20),
+                        const Icon(Icons.location_on, color: accentColor, size: 20),
                         const SizedBox(width: 15),
                         Expanded(
                           child: Column(
@@ -202,7 +203,7 @@ class ProfilePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    const Row(
                       children: [
                         Icon(Icons.calendar_today, color: primaryColor, size: 20),
                         SizedBox(width: 8,),
@@ -226,7 +227,7 @@ class ProfilePage extends StatelessWidget {
                               radius: 24,
                               backgroundColor: successColor.withAlpha((0.1 * 255).round()),
 
-                              child: Icon(
+                              child: const Icon(
                                 Icons.assignment_ind,
                                 color: successColor,
                                 size: 24,
@@ -234,8 +235,8 @@ class ProfilePage extends StatelessWidget {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              (user.taskIds?.length ?? 0).toString(),
-                              style: TextStyle(
+                              user.taskIds.length.toString(),
+                              style: const TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
                                 color: primaryColor,
@@ -256,7 +257,7 @@ class ProfilePage extends StatelessWidget {
                             CircleAvatar(
                               radius: 24,
                               backgroundColor: warningColor.withAlpha((0.1 * 255).round()),
-                              child: Icon(
+                              child: const Icon(
                                 Icons.local_shipping,
                                 color: warningColor,
                                 size: 24,
@@ -264,8 +265,8 @@ class ProfilePage extends StatelessWidget {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              (user.resourceIds?.length ?? 0).toString(),
-                              style: TextStyle(
+                              user.resourceIds.length.toString(),
+                              style: const TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
                                 color: primaryColor,
