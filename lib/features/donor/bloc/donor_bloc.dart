@@ -1,5 +1,6 @@
 import 'package:dhap_flutter_project/data/model/resource_model.dart';
 import 'package:dhap_flutter_project/data/model/response_model.dart';
+import 'package:dhap_flutter_project/data/remote/api_exception.dart';
 import 'package:dhap_flutter_project/data/repository/request_repository.dart';
 import 'package:dhap_flutter_project/data/repository/resource_repository.dart';
 import 'package:dhap_flutter_project/data/repository/response_repository.dart';
@@ -33,6 +34,7 @@ class DonorBloc extends Bloc<DonorEvent, DonorState> {
           emit(const DonorFailure(error: 'All fields are required'));
           return;
         } else {
+          // Safe write: server when online (donor from JWT), outbox offline.
           final String resourceId = await _resourceRepository.addResource(resource);
           debugPrint('Resource donated successfully');
           await _userRepository.addResource(resourceId, event.userEmail);
@@ -41,6 +43,8 @@ class DonorBloc extends Bloc<DonorEvent, DonorState> {
           debugPrint('Updated user after resource add: ${updatedUser?.resourceIds}');
           emit(DonorSuccess(message: 'Resource Donated successfully', user: updatedUser!));
         }
+      } on ApiException catch (e) {
+        emit(DonorFailure(error: e.message));
       } catch (e) {
         emit(DonorFailure(error: e.toString()));
       }
@@ -49,6 +53,8 @@ class DonorBloc extends Bloc<DonorEvent, DonorState> {
     on<FetchRequestsEvent>((event, emit) async {
       emit(DonorLoading());
       try {
+        // Refresh from the server (best-effort), then read the local cache.
+        await _requestRepository.fetchRequests();
         final allRequests = await _requestRepository.getAllRequests();
 
         final pendingRequests = allRequests
@@ -84,9 +90,14 @@ class DonorBloc extends Bloc<DonorEvent, DonorState> {
           emit(const DonorFailure(error: 'All fields are required'));
           return;
         } else {
-          final String responseId = await _responseRepository.addResponse(response);
+          // Contention-sensitive: the pledge fills the request server-side,
+          // so it is online-only (throws OfflineException offline).
+          await _responseRepository.addResponse(response);
           debugPrint('Response created successfully');
-          await _userRepository.addResource(responseId, event.userEmail);
+
+          // Refresh so the server-computed quantityPledged / auto-Accept
+          // status is reflected locally.
+          await _requestRepository.fetchRequests();
           final allRequests = await _requestRepository.getAllRequests();
 
           final pendingRequests = allRequests
@@ -104,6 +115,8 @@ class DonorBloc extends Bloc<DonorEvent, DonorState> {
             );
           }
         }
+      } on ApiException catch (e) {
+        emit(DonorFailure(error: e.message));
       } catch (e) {
         emit(DonorFailure(error: e.toString()));
       }

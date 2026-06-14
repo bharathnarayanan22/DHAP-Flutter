@@ -1,3 +1,4 @@
+import 'package:dhap_flutter_project/core/config/api_config.dart';
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'package:dhap_flutter_project/data/model/task_model.dart';
 import 'package:dhap_flutter_project/data/model/user_model.dart';
@@ -9,6 +10,7 @@ import 'package:dhap_flutter_project/features/volunteer/presentation/widgets/sta
 import 'package:dhap_flutter_project/utils/method_channel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 
@@ -43,35 +45,35 @@ class _MyTasksPageState extends State<MyTasksPage> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20.r))),
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setState) {
             return Padding(
-              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, left: 16, right: 16, top: 16),
+              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, left: 16.w, right: 16.w, top: 16.h),
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
+                    Text(
                       "Submit Proof",
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: primaryColor),
+                      style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: primaryColor),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12.h),
 
                     TextField(
                       controller: messageController,
                       maxLines: 3,
                       decoration: const InputDecoration(labelText: "Message", border: OutlineInputBorder()),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12.h),
 
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         foregroundColor: primaryColor,
                         backgroundColor: primaryColor,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(8.r),
                           side: const BorderSide(color: primaryColor, width: 1),
                         ),
                       ),
@@ -203,7 +205,7 @@ class _MyTasksPageState extends State<MyTasksPage> {
                     ),
 
                     if (selectedFiles.isNotEmpty) ...[
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12.h),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -212,22 +214,22 @@ class _MyTasksPageState extends State<MyTasksPage> {
                           final file = entry.value;
                           final Widget contentWidget;
                           if (file.path.endsWith(".mp4")) {
-                            contentWidget = const Icon(Icons.videocam, size: 80, color: primaryColor);
+                            contentWidget = Icon(Icons.videocam, size: 80.r, color: primaryColor);
                           } else {
                             contentWidget = ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Image.file(File(file.path), width: 80, height: 80, fit: BoxFit.cover),
+                              borderRadius: BorderRadius.circular(8.r),
+                              child: Image.file(File(file.path), width: 80.w, height: 80.h, fit: BoxFit.cover),
                             );
                           }
 
                           return Stack(
                             children: [
-                              SizedBox(width: 80, height: 80, child: Center(child: contentWidget)),
+                              SizedBox(width: 80.w, height: 80.h, child: Center(child: contentWidget)),
                               Positioned(
                                 top: -10,
                                 right: -10,
                                 child: IconButton(
-                                  icon: const Icon(Icons.cancel, color: Colors.red, size: 24),
+                                  icon: Icon(Icons.cancel, color: Colors.red, size: 24.r),
                                   style: IconButton.styleFrom(minimumSize: Size.zero, padding: EdgeInsets.zero),
                                   onPressed: () {
                                     setState(() {
@@ -242,16 +244,16 @@ class _MyTasksPageState extends State<MyTasksPage> {
                       ),
                     ],
 
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12.h),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         //maximumSize: const Size(double.infinity, 100),
                         backgroundColor: primaryColor,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 40,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 40.w,
                           //vertical: 12,
                         ),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
                       ),
                       onPressed: () {
                         if (messageController.text.isNotEmpty || selectedFiles.isNotEmpty) {
@@ -272,7 +274,7 @@ class _MyTasksPageState extends State<MyTasksPage> {
                         style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12.h),
                   ],
                 ),
               ),
@@ -768,12 +770,12 @@ class _MyTasksPageState extends State<MyTasksPage> {
         // ValueNotifier<int> indexNotifier = ValueNotifier<int>(0);
 
         return Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
           backgroundColor: Colors.black38,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 60),
+          insetPadding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 60.h),
           child: SizedBox(
             width: double.infinity,
-            height: 500,
+            height: 500.h,
             child: Stack(
               alignment: Alignment.center,
               children: [
@@ -790,8 +792,10 @@ class _MyTasksPageState extends State<MyTasksPage> {
                         Expanded(
                           child: Center(
                             child: path.endsWith('.mp4')
-                                ? VideoProofPlayer(path: path)
-                                : Image.file(File(path), fit: BoxFit.contain),
+                                ? VideoProofPlayer(path: ApiConfig.resolveMediaUrl(path))
+                                : path.startsWith('http')
+                                    ? Image.network(ApiConfig.resolveMediaUrl(path), fit: BoxFit.contain)
+                                    : Image.file(File(path), fit: BoxFit.contain),
                           ),
                         ),
                       ],
@@ -802,7 +806,7 @@ class _MyTasksPageState extends State<MyTasksPage> {
                 Positioned(
                   left: 8,
                   child: IconButton(
-                    icon: const Icon(Icons.arrow_back_ios, color: Colors.white, size: 28),
+                    icon: Icon(Icons.arrow_back_ios, color: Colors.white, size: 28.r),
                     onPressed: () {
                       if (controller.page! > 0) {
                         controller.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
@@ -814,7 +818,7 @@ class _MyTasksPageState extends State<MyTasksPage> {
                 Positioned(
                   right: 8,
                   child: IconButton(
-                    icon: const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 28),
+                    icon: Icon(Icons.arrow_forward_ios, color: Colors.white, size: 28.r),
                     onPressed: () {
                       if (controller.page! < allMedia.length - 1) {
                         controller.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
@@ -827,7 +831,7 @@ class _MyTasksPageState extends State<MyTasksPage> {
                   top: 8,
                   right: 8,
                   child: IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white, size: 30),
+                    icon: Icon(Icons.close, color: Colors.white, size: 30.r),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ),
@@ -863,12 +867,12 @@ class _MyTasksPageState extends State<MyTasksPage> {
     return Scaffold(
       backgroundColor: Colors.grey[200],
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.assignment, color: Colors.white, size: 24),
-            SizedBox(width: 8),
-            Text("My Tasks", style: TextStyle(fontWeight: FontWeight.bold)),
+            Icon(Icons.assignment, color: Colors.white, size: 24.r),
+            SizedBox(width: 8.w),
+            const Text("My Tasks", style: TextStyle(fontWeight: FontWeight.bold)),
           ],
         ),
         backgroundColor: primaryColor,
@@ -876,12 +880,12 @@ class _MyTasksPageState extends State<MyTasksPage> {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1000),
+          constraints: BoxConstraints(maxWidth: 1000.w),
           child: Center(
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.all(12.0),
+                  padding: EdgeInsets.all(12.0.r),
                   child: StatusFilterSegment(
                     selectedStatus: _selectedStatus,
                     onStatusChanged: (value) {
@@ -923,6 +927,7 @@ class _MyTasksPageState extends State<MyTasksPage> {
                           itemBuilder: (context, index) {
                             final task = filteredTasks[index];
                             return MyTaskCard(
+                              key: ValueKey(task.id),
                               task: task,
                               onSubmitProof: () async {
                                 showSubmitProofSheet(context, (msg, files) {

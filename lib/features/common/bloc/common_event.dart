@@ -14,6 +14,12 @@ class SwitchRoleSubmitted extends CommonEvent {
 
 class FetchDataEvent extends CommonEvent {}
 
+/// On-demand server pull (e.g. pull-to-refresh, app resume). Runs only the
+/// `fetch*()` pulls and relies on the live watch stream set up by
+/// [FetchDataEvent] to push the refreshed data to the UI — so it must not
+/// start its own watch subscription.
+class RefreshDataEvent extends CommonEvent {}
+
 class BecomeCoSubmitted extends CommonEvent {
   final String message;
   final String email;

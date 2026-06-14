@@ -7,13 +7,18 @@ class ApplicationDbHelper {
   final _core = CouchbaseCoreHelper();
 
   Future<void> addApplication(String email, String message) async {
-    final db = await _core.database;
-    final collection = await db.defaultCollection;
-
     final application = CoordinatorApplication(
       email: email,
       message: message,
     );
+    await upsertApplication(application);
+  }
+
+  /// Insert-or-overwrite keyed by [CoordinatorApplication.id] — also the
+  /// upsert path for applications fetched from the server.
+  Future<void> upsertApplication(CoordinatorApplication application) async {
+    final db = await _core.database;
+    final collection = await db.defaultCollection;
 
     final doc = MutableDocument.withId(application.id, {
       'type': 'coordinatorApplication',
@@ -22,13 +27,22 @@ class ApplicationDbHelper {
       'message': application.message,
       'status': application.status,
       'submittedAt': application.submittedAt.toIso8601String(),
+      'userId': application.userId,
     });
-
-    debugPrint("Coordinator application document: $doc");
-    debugPrint("Coordinator application email: ${application.email}");
 
     await collection.saveDocument(doc);
     debugPrint("Coordinator application saved: ${application.email} id: ${application.id}");
+  }
+
+  Future<void> deleteApplication(String id) async {
+    final db = await _core.database;
+    final collection = await db.defaultCollection;
+
+    final doc = await collection.document(id);
+    if (doc != null) {
+      await collection.deleteDocument(doc);
+      debugPrint("Coordinator application deleted: $id");
+    }
   }
 
   Future<void> acceptApplication(String applicationId, {bool promoteUser = true}) async {
@@ -99,6 +113,7 @@ class ApplicationDbHelper {
           message: data.string('message') ?? '',
           status: data.string('status') ?? 'pending',
           submittedAt: DateTime.tryParse(data.string('submittedAt') ?? '') ?? DateTime.now(),
+          userId: data.string('userId') ?? '',
         ));
       }
     }

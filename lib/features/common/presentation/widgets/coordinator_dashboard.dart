@@ -16,6 +16,7 @@ import 'package:dhap_flutter_project/features/coordinator/presentation/pages/vie
 import 'package:dhap_flutter_project/features/coordinator/presentation/pages/view_tasks_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../bloc/common_event.dart';
 
 const Color primaryColor = AppColors.primary;
@@ -32,38 +33,75 @@ class CoordinatorDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
-    const padding = 16.0;
+    // Must match the SingleChildScrollView padding below (EdgeInsets.all(16.r)).
+    // Using a raw 16 here while the real padding is ScreenUtil-scaled made two
+    // computed-width cards overflow on >375dp devices and wrap to one per row.
+    final padding = 16.0.r;
     const spacing = 16.0;
-    const minCardWidth = 150.0;
+    const minCardWidth = 140.0;
     final availableWidth = screenWidth - 2 * padding;
 
-    final cardsPerRow = (availableWidth / (minCardWidth + spacing)).floor().clamp(1, 4);
-    final cardWidth = (availableWidth - (spacing * (cardsPerRow - 1))) / cardsPerRow;
+    // Allow only 1, 2 or 4 cards per row (never 3): wide tablets get 4, phones
+    // get 2, and very narrow screens fall back to 1.
+    final fit = (availableWidth / (minCardWidth + spacing)).floor();
+    final cardsPerRow = fit >= 4
+        ? 4
+        : fit >= 2
+            ? 2
+            : 1;
+    // floorToDouble avoids sub-pixel overflow that would bump a card to the
+    // next row.
+    final cardWidth =
+        ((availableWidth - (spacing * (cardsPerRow - 1))) / cardsPerRow)
+            .floorToDouble();
 
     return BlocBuilder<CommonBloc, CommonState>(
+      // The shared CommonBloc also emits transient states (RequestSuccess,
+      // TaskCreationSuccess, …) from the create flows. Only rebuild for the
+      // states this dashboard actually renders, otherwise returning from those
+      // flows would drop us to the blank `SizedBox` fallback.
+      buildWhen: (previous, current) =>
+          current is CommonLoading ||
+          current is FetchDataSuccess ||
+          current is CommonFailure,
       builder: (context, state) {
         final dashboardBloc = context.read<CommonBloc>();
         if (state is CommonLoading) {
           return const Center(child: CircularProgressIndicator());
         } else if (state is FetchDataSuccess) {
-          final totalTasks = state.tasks.length;
-          final completedTasks = state.tasks.where((t) => t.status == 'Completed').length;
-          final inProgressTasks = state.tasks.where((t) => t.status == 'In Progress').length;
-          final pendingTasks = state.tasks.where((t) => t.status == 'Pending').length;
-          final unverifiedTasks = state.tasks.where((t) => t.status == 'In Verification').length;
-          final activeVolunteers = state.users.where((u) => u.inTask).length;
-          final pendingRequests = state.requests.where((r) => r.status == 'Pending').length;
+          // Prefer the server's aggregated counts (GET /dashboard/stats, cached
+          // offline). Fall back to counting the locally-synced lists only until
+          // the first stats load completes.
+          final stats = state.stats;
+          final totalTasks = stats?.tasks.total ??
+              state.tasks.length;
+          final completedTasks = stats?.tasks.completed ??
+              state.tasks.where((t) => t.status == 'Completed').length;
+          final inProgressTasks = stats?.tasks.inProgress ??
+              state.tasks.where((t) => t.status == 'In Progress').length;
+          final pendingTasks = stats?.tasks.pending ??
+              state.tasks.where((t) => t.status == 'Pending').length;
+          final unverifiedTasks = stats?.tasks.inVerification ??
+              state.tasks.where((t) => t.status == 'In Verification').length;
+          final activeVolunteers = stats?.volunteers.active ??
+              state.users.where((u) => u.inTask).length;
+          final pendingRequests = stats?.requests.pending ??
+              state.requests.where((r) => r.status == 'Pending').length;
 
-          final foodItems = state.resources.where((r) => r.resourceType == 'Food').length;
-          final waterItems = state.resources.where((r) => r.resourceType == 'Water').length;
-          final medicalItems = state.resources.where((r) => r.resourceType == 'Medicine').length;
-          final shelterItems = state.resources.where((r) => r.resourceType == 'Shelter').length;
+          final foodItems = stats?.resources.food ??
+              state.resources.where((r) => r.resourceType == 'Food').length;
+          final waterItems = stats?.resources.water ??
+              state.resources.where((r) => r.resourceType == 'Water').length;
+          final medicalItems = stats?.resources.medicine ??
+              state.resources.where((r) => r.resourceType == 'Medicine').length;
+          final shelterItems = stats?.resources.shelter ??
+              state.resources.where((r) => r.resourceType == 'Shelter').length;
 
           final taskStatusData = [
             {'label': 'Completed', 'value': completedTasks.toDouble(), 'color': successColor},
             {'label': 'In Progress', 'value': inProgressTasks.toDouble(), 'color': accentColor},
-            {'label': 'In Verification.', 'value': unverifiedTasks.toDouble(), 'color': warningColor},
-            {'label': 'Pending', 'value': pendingTasks.toDouble(), 'color': infoColor},
+            {'label': 'In Verification', 'value': unverifiedTasks.toDouble(), 'color': warningColor},
+            {'label': 'Pending', 'value': pendingTasks.toDouble(), 'color': primaryColor},
           ];
 
           final resourceRequestData = [
@@ -72,23 +110,31 @@ class CoordinatorDashboard extends StatelessWidget {
             {'label': 'Medicine', 'value': medicalItems.toDouble(), 'color': secondaryAccentColor},
             {'label': 'Shelter Kits', 'value': shelterItems.toDouble(), 'color': successColor},
           ];
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16.0),
+          return RefreshIndicator(
+            onRefresh: () async {
+              dashboardBloc.add(RefreshDataEvent());
+              await dashboardBloc.stream
+                  .firstWhere((s) => s is FetchDataSuccess || s is CommonFailure)
+                  .timeout(const Duration(seconds: 5), onTimeout: () => state);
+            },
+            child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.all(16.0.r),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.waving_hand, color: primaryColor, size: 24),
-                    const SizedBox(width: 8),
+                    Icon(Icons.waving_hand, color: primaryColor, size: 24.r),
+                    SizedBox(width: 8.w),
                     Text(
                       'Welcome, ${userDetails.name}!',
-                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: primaryColor),
+                      style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold, color: primaryColor),
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                SizedBox(height: 20.h),
 
                 Wrap(
                   spacing: spacing,
@@ -134,59 +180,59 @@ class CoordinatorDashboard extends StatelessWidget {
                   ],
                 ),
 
-                const SizedBox(height: 30),
+                SizedBox(height: 30.h),
 
                 const Divider(color: Colors.grey),
 
-                const SizedBox(height: 15),
+                SizedBox(height: 15.h),
 
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4.0),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4.0.w),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.dashboard, color: primaryColor, size: 24),
-                      SizedBox(width: 8),
+                      Icon(Icons.dashboard, color: primaryColor, size: 24.r),
+                      SizedBox(width: 8.w),
                       Text(
                         'Operational Overview',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryColor),
+                        style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: primaryColor),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 15),
+                SizedBox(height: 15.h),
 
                 TaskStatusPieChart(data: taskStatusData),
 
-                const SizedBox(height: 16),
+                SizedBox(height: 16.h),
 
                 ResourceRequestBarChart(data: resourceRequestData, unitLabel: 'Units Requested'),
 
-                const SizedBox(height: 30),
+                SizedBox(height: 30.h),
 
                 const Divider(color: Colors.grey),
 
-                const SizedBox(height: 15),
+                SizedBox(height: 15.h),
 
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.flash_on, color: primaryColor),
-                    SizedBox(width: 8),
+                    const Icon(Icons.flash_on, color: primaryColor),
+                    SizedBox(width: 8.w),
                     Text(
                       'Quick Actions',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryColor),
+                      style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: primaryColor),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: 16.h),
 
                 DashboardCard(
                   icon: Icons.add_task,
                   title: 'Create Tasks',
                   imageAsset: 'images/c1.svg',
                   description: 'Create and assign new tasks for volunteers to work on.',
-                  onTap: () {
-                    Navigator.push(
+                  onTap: () async {
+                    await Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) => BlocProvider.value(
@@ -195,9 +241,12 @@ class CoordinatorDashboard extends StatelessWidget {
                         ),
                       ),
                     );
+                    // Create-task flow leaves the shared bloc on
+                    // TaskCreationSuccess; re-fetch to refresh the dashboard.
+                    dashboardBloc.add(RefreshDataEvent());
                   },
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 DashboardCard(
                   icon: Icons.task,
                   title: 'View Tasks',
@@ -215,7 +264,7 @@ class CoordinatorDashboard extends StatelessWidget {
 
                   },
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 DashboardCard(
                   icon: Icons.people,
                   title: 'View Helpers',
@@ -229,7 +278,7 @@ class CoordinatorDashboard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 DashboardCard(
                   icon: Icons.verified,
                   title: 'Verify Tasks',
@@ -244,11 +293,11 @@ class CoordinatorDashboard extends StatelessWidget {
                       ),
                     );
                     if (res == true) {
-                      dashboardBloc.add(FetchDataEvent());
+                      dashboardBloc.add(RefreshDataEvent());
                     }
                   },
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 DashboardCard(
                   icon: Icons.request_page,
                   title: 'Resource Request',
@@ -263,10 +312,12 @@ class CoordinatorDashboard extends StatelessWidget {
                                 value: context.read<CommonBloc>(), child: const ResourceRequestPage()),
                       ),
                     );
-
+                    // The request flow left the shared bloc on RequestSuccess;
+                    // re-fetch so the dashboard re-renders with the new request.
+                    dashboardBloc.add(RefreshDataEvent());
                   },
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 DashboardCard(
                   icon: Icons.food_bank_rounded,
                   title: 'View Resources',
@@ -280,7 +331,7 @@ class CoordinatorDashboard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 DashboardCard(
                   icon: Icons.question_answer_rounded,
                   title: 'Resource Responses',
@@ -294,9 +345,10 @@ class CoordinatorDashboard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: 16.h),
               ],
             ),
+          ),
           );
         } else if (state is CommonFailure) {
           return Center(child: Text("Error: ${state.error}"));

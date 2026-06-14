@@ -1,6 +1,12 @@
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
+import 'package:dhap_flutter_project/core/theme/app_spacing.dart';
+import 'package:dhap_flutter_project/core/theme/app_text_styles.dart';
 import 'package:dhap_flutter_project/data/model/user_model.dart';
+import 'package:dhap_flutter_project/features/common/bloc/common_bloc.dart';
+import 'package:dhap_flutter_project/features/common/bloc/common_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const Color primaryColor = AppColors.primary;
 const Color accentColor = AppColors.accent;
@@ -8,7 +14,6 @@ const Color successColor = AppColors.success;
 const Color warningColor = AppColors.warning;
 
 class ProfilePage extends StatelessWidget {
-  //final Map<String, dynamic> user;
   final User user;
 
   const ProfilePage({super.key, required this.user});
@@ -19,278 +24,215 @@ class ProfilePage extends StatelessWidget {
         '${user.addressLine}, ${user.city}, ${user.pincode}, ${user.country}';
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("User Profile"),
-        foregroundColor: Colors.white,
-        backgroundColor: primaryColor,
-        elevation: 0,
-      ),
-      backgroundColor: Colors.grey[100],
+      appBar: AppBar(title: const Text("User Profile")),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: BoxConstraints(maxWidth: 600.w),
           child: ListView(
-            // padding: const EdgeInsets.all(20.0),
             children: [
-              Container(
-                padding: const EdgeInsets.all(30.0),
-                decoration: BoxDecoration(
-                  color: primaryColor,
-                  border: Border.all(color: Colors.white, width: 2),
-                  borderRadius: const BorderRadius.only(
-                    bottomLeft: Radius.circular(15),
-                    bottomRight: Radius.circular(15),
-                    // topLeft: Radius.circular(25),
-                    // topRight: Radius.circular(25),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 40,
-                      backgroundColor: accentColor,
-                      child: Text(
-                        user.name[0].toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 36,
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 20),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user.name,
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            user.role.toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.white.withValues(alpha: 179),
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
+              _header(),
+              SizedBox(height: AppSpacing.lg),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.email, color: accentColor, size: 20),
-                        const SizedBox(width: 15),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Email Address',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                user.email ,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  color: primaryColor,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.phone, color: accentColor, size: 20),
-                        const SizedBox(width: 15),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Mobile Number',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                user.mobile,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  color: primaryColor,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.location_on, color: accentColor, size: 20),
-                        const SizedBox(width: 15),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Address',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
+                    Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(AppSpacing.lg),
+                        child: Column(
+                          children: [
+                            _contactRow(
+                                Icons.email, 'Email Address', user.email),
+                            SizedBox(height: AppSpacing.lg),
+                            _contactRow(
+                                Icons.phone, 'Mobile Number', user.mobile),
+                            SizedBox(height: AppSpacing.lg),
+                            _contactRow(Icons.location_on, 'Address',
                                 fullAddress,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  color: primaryColor,
-                                ),
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
+                                maxLines: 3),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
+                    SizedBox(height: AppSpacing.lg),
+                    _activitySummary(),
                   ],
                 ),
               ),
-              const SizedBox(height: 40),
-
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.calendar_today, color: primaryColor, size: 20),
-                        SizedBox(width: 8,),
-                        Text(
-                          'Activity Summary',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: primaryColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Divider(height: 30, color: Colors.grey),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        Column(
-                          children: [
-                            CircleAvatar(
-                              radius: 24,
-                              backgroundColor: successColor.withAlpha((0.1 * 255).round()),
-
-                              child: const Icon(
-                                Icons.assignment_ind,
-                                color: successColor,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              user.taskIds.length.toString(),
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: primaryColor,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            const Text(
-                              'Assigned Tasks',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: primaryColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Column(
-                          children: [
-                            CircleAvatar(
-                              radius: 24,
-                              backgroundColor: warningColor.withAlpha((0.1 * 255).round()),
-                              child: const Icon(
-                                Icons.local_shipping,
-                                color: warningColor,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              user.resourceIds.length.toString(),
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: primaryColor,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            const Text(
-                              'Resources Donated',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: primaryColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+              SizedBox(height: AppSpacing.xl),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _header() {
+    return Container(
+      padding: EdgeInsets.all(AppSpacing.xl),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.primary, AppColors.accent],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(AppSpacing.radiusLg),
+        ),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 40.r,
+            backgroundColor: Colors.white,
+            child: Text(
+              user.name.isNotEmpty ? user.name[0].toUpperCase() : 'U',
+              style: TextStyle(
+                fontSize: 36.sp,
+                color: primaryColor,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  user.name,
+                  style: AppTextStyles.screenTitle.copyWith(
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: AppSpacing.xs),
+                Text(
+                  user.role.toUpperCase(),
+                  style: AppTextStyles.caption.copyWith(
+                    color: Colors.white.withValues(alpha: 0.8),
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _contactRow(IconData icon, String label, String value,
+      {int maxLines = 1}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: accentColor, size: AppSpacing.iconMd),
+        SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: AppTextStyles.caption),
+              SizedBox(height: 2.h),
+              Text(
+                value,
+                style: AppTextStyles.bodyLarge,
+                maxLines: maxLines,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _activitySummary() {
+    return Card(
+      child: Padding(
+        padding: EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.calendar_today,
+                    color: primaryColor, size: AppSpacing.iconMd),
+                SizedBox(width: AppSpacing.sm),
+                Text('Activity Summary', style: AppTextStyles.cardTitle),
+              ],
+            ),
+            const Divider(),
+            // Counts come from live data, not the passed-in user: the server
+            // links donations by Resource.donorId (no user.resourceIds), and
+            // the in-memory user's taskIds can be stale. Falls back to the
+            // user's own fields until the first fetch completes.
+            BlocBuilder<CommonBloc, CommonState>(
+              builder: (context, state) {
+                // Counts aren't ready yet — show a spinner instead of stale
+                // fallback numbers.
+                if (state is CommonInitial || state is CommonLoading) {
+                  return Padding(
+                    padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                    child: const Center(child: CircularProgressIndicator()),
+                  );
+                }
+                var assignedTasks = user.taskIds.length;
+                var donatedResources = user.resourceIds.length;
+                if (state is FetchDataSuccess) {
+                  final ownedTaskIds = <String>{...user.taskIds};
+                  for (final u in state.users) {
+                    if (u.email == user.email) {
+                      ownedTaskIds.addAll(u.taskIds);
+                      break;
+                    }
+                  }
+                  assignedTasks = state.tasks
+                      .where((t) =>
+                          t.assignedUserIds.contains(user.id) ||
+                          ownedTaskIds.contains(t.id))
+                      .length;
+                  donatedResources =
+                      state.resources.where((r) => r.donorId == user.id).length;
+                }
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _stat(Icons.assignment_ind, successColor,
+                        assignedTasks.toString(), 'Assigned Tasks'),
+                    _stat(Icons.local_shipping, warningColor,
+                        donatedResources.toString(), 'Resources Donated'),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stat(IconData icon, Color color, String value, String label) {
+    return Column(
+      children: [
+        CircleAvatar(
+          radius: 24.r,
+          backgroundColor: color.withValues(alpha: 0.12),
+          child: Icon(icon, color: color, size: AppSpacing.iconLg),
+        ),
+        SizedBox(height: AppSpacing.sm),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 20.sp,
+            fontWeight: FontWeight.bold,
+            color: primaryColor,
+          ),
+        ),
+        SizedBox(height: 2.h),
+        Text(label, style: AppTextStyles.caption),
+      ],
     );
   }
 }

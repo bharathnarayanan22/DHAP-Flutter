@@ -17,7 +17,10 @@ class _VideoProofPlayerState extends State<VideoProofPlayer> {
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.file(File(widget.path))
+    // Synced proofs hold server URLs; offline-pending proofs hold local paths.
+    _controller = widget.path.startsWith('http')
+        ? VideoPlayerController.networkUrl(Uri.parse(widget.path))
+        : VideoPlayerController.file(File(widget.path))
       ..initialize().then((_) {
         setState(() {});
         _controller.play();

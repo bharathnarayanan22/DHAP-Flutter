@@ -4,6 +4,7 @@ import 'package:dhap_flutter_project/features/common/bloc/common_bloc.dart';
 import 'package:dhap_flutter_project/features/common/presentation/pages/dashboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../bloc/auth_bloc.dart';
 import '../../bloc/auth_event.dart';
@@ -122,7 +123,7 @@ class _SignupFormState extends State<SignupForm> {
           icon: Icons.person,
           validator: _validateName,
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16.h),
         CustomTextField(
           controller: _emailController,
           labelText: "Email",
@@ -130,7 +131,7 @@ class _SignupFormState extends State<SignupForm> {
           validator: _validateEmail,
           keyboardType: TextInputType.emailAddress,
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16.h),
         CustomTextField(
           controller: _passwordController,
           labelText: "Password",
@@ -138,7 +139,7 @@ class _SignupFormState extends State<SignupForm> {
           validator: _validatePassword,
           obscureText: true,
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16.h),
         DropdownButtonFormField<String>(
           decoration: InputDecoration(
             labelText: "Select Role",
@@ -176,7 +177,7 @@ class _SignupFormState extends State<SignupForm> {
           },
           validator: (val) => val == null ? "Please select a role" : null,
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16.h),
         CustomTextField(
           controller: _mobileController,
           labelText: "Mobile Number",
@@ -184,13 +185,13 @@ class _SignupFormState extends State<SignupForm> {
           validator: _validateMobile,
           keyboardType: TextInputType.phone,
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: 24.h),
         ElevatedButton(
           onPressed: _nextStep,
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primary,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12.r),
             ),
             elevation: 0,
           ),
@@ -199,24 +200,24 @@ class _SignupFormState extends State<SignupForm> {
               gradient: const LinearGradient(
                 colors: [AppColors.primary, AppColors.accent],
               ),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12.r),
             ),
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: EdgeInsets.symmetric(vertical: 14.h),
             alignment: Alignment.center,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.arrow_forward,
                   color: Colors.white,
-                  size: 20,
+                  size: 20.r,
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8.w),
                 Text(
                   "Next",
                   style: GoogleFonts.poppins(
-                    fontSize: 16,
+                    fontSize: 16.sp,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),
@@ -240,21 +241,21 @@ class _SignupFormState extends State<SignupForm> {
           icon: Icons.home,
           validator: (val) => _validateField(val, "Address Line"),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16.h),
         CustomTextField(
           controller: _cityController,
           labelText: "City",
           icon: Icons.location_city,
           validator: (val) => _validateField(val, "City"),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16.h),
         CustomTextField(
           controller: _countryController,
           labelText: "Country",
           icon: Icons.public,
           validator: (val) => _validateField(val, "Country"),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16.h),
         CustomTextField(
           controller: _pincodeController,
           labelText: "Pincode",
@@ -262,13 +263,13 @@ class _SignupFormState extends State<SignupForm> {
           validator: (val) => _validateField(val, "Pincode"),
           keyboardType: TextInputType.number,
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: 24.h),
         ElevatedButton(
             onPressed: _previousStep,
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primary,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12.r),
             ),
             elevation: 0,
           ),
@@ -277,24 +278,24 @@ class _SignupFormState extends State<SignupForm> {
               gradient: const LinearGradient(
                 colors: [AppColors.primary, AppColors.accent],
               ),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12.r),
             ),
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: EdgeInsets.symmetric(vertical: 14.h),
             alignment: Alignment.center,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.arrow_back,
                   color: Colors.white,
-                  size: 20,
+                  size: 20.r,
                 ),
-                const SizedBox(width: 7),
+                SizedBox(width: 7.w),
                 Text(
                   "Back",
                   style: GoogleFonts.poppins(
-                    fontSize: 16,
+                    fontSize: 16.sp,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),
@@ -303,7 +304,7 @@ class _SignupFormState extends State<SignupForm> {
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16.h),
         BlocConsumer<AuthBloc, AuthState>(
           listener: (context, state) {
             if (state is AuthSuccess) {
@@ -357,7 +358,7 @@ class _SignupFormState extends State<SignupForm> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(12.r),
                 ),
                 elevation: 0,
               ),
@@ -366,25 +367,25 @@ class _SignupFormState extends State<SignupForm> {
                   gradient: const LinearGradient(
                     colors: [AppColors.primary, AppColors.accent],
                   ),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(12.r),
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                padding: EdgeInsets.symmetric(vertical: 14.h),
                 alignment: Alignment.center,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [
 
-                    const Icon(
+                    Icon(
                       Icons.login,
                       color: Colors.white,
-                      size: 20,
+                      size: 20.r,
                     ),
-                    const SizedBox(width: 7),
+                    SizedBox(width: 7.w),
                     Text(
                       "Sign Up",
                       style: GoogleFonts.poppins(
-                        fontSize: 16,
+                        fontSize: 16.sp,
                         fontWeight: FontWeight.w600,
                         color: Colors.white,
                       ),

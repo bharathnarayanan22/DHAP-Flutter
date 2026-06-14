@@ -5,6 +5,7 @@ import 'package:dhap_flutter_project/features/coordinator/bloc/coordinator_bloc.
 import 'package:dhap_flutter_project/features/coordinator/bloc/coordinator_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:dhap_flutter_project/features/coordinator/bloc/coordinator_event.dart';
 
@@ -133,8 +134,8 @@ class ResponsesListScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           'Responses for - ${request.resource}',
-          style: const TextStyle(
-              fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
+          style: TextStyle(
+              fontWeight: FontWeight.bold, fontSize: 18.sp, color: Colors.white),
         ),
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
@@ -151,16 +152,16 @@ class ResponsesListScreen extends StatelessWidget {
                 .toList();
 
             if (updatedResponses.isEmpty) {
-              return const Center(
+              return Center(
                 child: Text(
                   'No responses recorded for this request.',
-                  style: TextStyle(fontSize: 16, color: primaryColor),
+                  style: TextStyle(fontSize: 16.sp, color: primaryColor),
                 ),
               );
             }
 
             return ListView.builder(
-              padding: const EdgeInsets.all(12.0),
+              padding: EdgeInsets.all(12.0.r),
               itemCount: updatedResponses.length,
               itemBuilder: (context, index) {
                 final response = updatedResponses[index];
@@ -172,19 +173,19 @@ class ResponsesListScreen extends StatelessWidget {
                 return Card(
                   elevation: 4,
                   margin:
-                  const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                  EdgeInsets.symmetric(vertical: 8.h, horizontal: 4.w),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
+                      borderRadius: BorderRadius.circular(10.r)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(16.0),
-                        decoration: const BoxDecoration(
+                        padding: EdgeInsets.all(16.0.r),
+                        decoration: BoxDecoration(
                           color: primaryColor,
                           borderRadius: BorderRadius.only(
-                            topLeft: Radius.circular(10),
-                            topRight: Radius.circular(10),
+                            topLeft: Radius.circular(10.r),
+                            topRight: Radius.circular(10.r),
                           ),
                         ),
                         child: Row(
@@ -192,22 +193,22 @@ class ResponsesListScreen extends StatelessWidget {
                           children: [
                             Text(
                               response.responderName,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 18,
+                                  fontSize: 18.sp,
                                   color: Colors.white),
                             ),
                             Chip(
                               label: Text(
                                 'Quantity: ${response.quantityProvided}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 14,
+                                    fontSize: 14.sp,
                                     color: Colors.white),
                               ),
                               backgroundColor: accentColor,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(20.r),
                                 side: const BorderSide(
                                   color: accentColor,
                                   width: 0.5,
@@ -218,40 +219,40 @@ class ResponsesListScreen extends StatelessWidget {
                         ),
                       ),
                       Padding(
-                        padding: const EdgeInsets.all(16.0),
+                        padding: EdgeInsets.all(16.0.r),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               response.message,
-                              style: const TextStyle(
-                                  fontSize: 14,
+                              style: TextStyle(
+                                  fontSize: 14.sp,
                                   fontStyle: FontStyle.italic,
                                   color: primaryColor),
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 12),
+                            SizedBox(height: 12.h),
                             const Divider(),
-                            const SizedBox(height: 12),
+                            SizedBox(height: 12.h),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Row(
                                   children: [
-                                    const Icon(Icons.pin_drop,
-                                        size: 16, color: accentColor),
-                                    const SizedBox(width: 6),
+                                    Icon(Icons.pin_drop,
+                                        size: 16.r, color: accentColor),
+                                    SizedBox(width: 6.w),
                                     Text(
                                       distanceString,
-                                      style: const TextStyle(
-                                          fontSize: 14,
+                                      style: TextStyle(
+                                          fontSize: 14.sp,
                                           color: Colors.blueGrey,
                                           fontWeight: FontWeight.w500),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(width: 12),
+                                SizedBox(width: 12.w),
                                 ElevatedButton.icon(
                                   onPressed: response.taskAssigned
                                       ? null
@@ -276,16 +277,16 @@ class ResponsesListScreen extends StatelessWidget {
                                         ? Colors.grey
                                         : primaryColor,
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(8.r),
                                     ),
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 24, vertical: 12),
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 24.w, vertical: 12.h),
                                     elevation: 8,
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 16),
+                            SizedBox(height: 16.h),
                           ],
                         ),
                       ),

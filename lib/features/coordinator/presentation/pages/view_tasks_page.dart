@@ -7,6 +7,7 @@ import 'package:dhap_flutter_project/features/coordinator/presentation/pages/cre
 import 'package:dhap_flutter_project/features/coordinator/presentation/widgets/task_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class Location {
   final double latitude;
@@ -35,6 +36,7 @@ class ViewTasksPage extends StatefulWidget {
 class _ViewTasksPageState extends State<ViewTasksPage> {
   String _selectedStatus = 'All';
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -43,6 +45,7 @@ class _ViewTasksPageState extends State<ViewTasksPage> {
       context.read<CoordinatorBloc>().add(FetchTasksEvent());
     });
     _searchController.addListener(_onSearchChanged);
+    _scrollController.addListener(_onScroll);
   }
 
   @override
@@ -50,11 +53,22 @@ class _ViewTasksPageState extends State<ViewTasksPage> {
     //Navigator.of(context).pop(_taskModified);
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     super.dispose();
   }
 
   void _onSearchChanged() {
     setState(() {});
+  }
+
+  // Near the bottom → request the next page (bloc guards against duplicate /
+  // exhausted loads). Note: status/search filters apply only to loaded pages.
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 300) {
+      context.read<CoordinatorBloc>().add(LoadMoreTasksEvent());
+    }
   }
 
   void _onEdit(Task task) async {
@@ -132,12 +146,12 @@ class _ViewTasksPageState extends State<ViewTasksPage> {
       child: Scaffold(
         backgroundColor: Colors.grey[200],
         appBar: AppBar(
-          title: const Row(
+          title: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.assignment_turned_in, color: Colors.white, size: 24),
-              SizedBox(width: 8),
-              Text(
+              Icon(Icons.assignment_turned_in, color: Colors.white, size: 24.r),
+              SizedBox(width: 8.w),
+              const Text(
                 "Task List",
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
@@ -158,7 +172,7 @@ class _ViewTasksPageState extends State<ViewTasksPage> {
               return Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.all(16.0),
+                    padding: EdgeInsets.all(16.0.r),
                     child: Row(
                       children: [
                         Expanded(
@@ -168,22 +182,22 @@ class _ViewTasksPageState extends State<ViewTasksPage> {
                               hintText: 'Search by title or description...',
                               prefixIcon: const Icon(Icons.search, color: primaryColor),
                               border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(10.r),
                                 borderSide: BorderSide.none,
                               ),
                               filled: true,
                               fillColor: Colors.white,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
+                              contentPadding: EdgeInsets.symmetric(vertical: 0, horizontal: 10.w),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        SizedBox(width: 12.w),
 
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          padding: EdgeInsets.symmetric(horizontal: 12.w),
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(10.r),
                             border: Border.all(color: Colors.grey.shade300),
                           ),
                           child: DropdownButtonHideUnderline(
@@ -214,8 +228,17 @@ class _ViewTasksPageState extends State<ViewTasksPage> {
                     child: filteredTasks.isEmpty
                         ? const Center(child: Text('No tasks found for the current filter/search criteria.', style: TextStyle(color: primaryColor)))
                         : ListView.builder(
-                      itemCount: filteredTasks.length,
+                      controller: _scrollController,
+                      itemCount:
+                          filteredTasks.length + (state.isLoadingMore ? 1 : 0),
                       itemBuilder: (context, index) {
+                        if (index >= filteredTasks.length) {
+                          return Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16.h),
+                            child:
+                                const Center(child: CircularProgressIndicator()),
+                          );
+                        }
                         final task = filteredTasks[index];
                         return TaskCard(
                           task: task,

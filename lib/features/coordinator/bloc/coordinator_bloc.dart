@@ -1,4 +1,5 @@
 import 'package:dhap_flutter_project/data/model/request_model.dart';
+import 'package:dhap_flutter_project/data/remote/api_exception.dart';
 import 'package:dhap_flutter_project/data/repository/application_repository.dart';
 import 'package:dhap_flutter_project/data/repository/response_repository.dart';
 import 'package:flutter/cupertino.dart';
@@ -10,8 +11,11 @@ import '../../../data/repository/request_repository.dart';
 import '../../../data/model/task_model.dart';
 
 import '../../../data/model/resource_model.dart';
+import '../../../data/model/user_model.dart';
 import 'coordinator_event.dart';
 import 'coordinator_state.dart';
+
+const int _pageSize = 25;
 
 final TaskRepository _taskRepository = TaskRepository();
 final UserRepository _userRepository = UserRepository();
@@ -21,6 +25,22 @@ final ResponseRepository _responseRepository = ResponseRepository();
 final ApplicationRepository _applicationRepository = ApplicationRepository();
 
 class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
+  // Infinite-scroll pagination state for the three list screens.
+  final List<Task> _tasks = [];
+  int _taskPage = 0;
+  bool _taskHasMore = true;
+  bool _taskLoading = false;
+
+  final List<ResourceModel> _resources = [];
+  int _resourcePage = 0;
+  bool _resourceHasMore = true;
+  bool _resourceLoading = false;
+
+  final List<User> _users = [];
+  int _userPage = 0;
+  bool _userHasMore = true;
+  bool _userLoading = false;
+
   CoordinatorBloc() : super(CoordinatorInitial()) {
     on<CreateTaskEvent1>((event, emit) async {
       emit(CoordinatorLoading());
@@ -55,6 +75,8 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
             ),
           );
         }
+      } on ApiException catch (e) {
+        emit(CoordinatorFailure(error: e.message));
       } catch (e) {
         emit(CoordinatorFailure(error: e.toString()));
       }
@@ -76,47 +98,98 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
     //   }
     // });
 
+    // Loads the first page (resets pagination). Infinite scroll then appends
+    // via LoadMoreTasksEvent. (Replaces the old watch-all-tasks stream, which
+    // is incompatible with paging — the list refreshes on re-entry / refresh.)
     on<FetchTasksEvent>((event, emit) async {
       emit(CoordinatorLoading());
+      _tasks.clear();
+      _taskPage = 0;
+      _taskHasMore = true;
       try {
-        final initialTasks = await _taskRepository.getAllTasks();
-        emit(CoordinatorSuccess(message: 'Initial tasks loaded', tasks: initialTasks));
-
-        await emit.forEach<List<Task>>(
-          _taskRepository.watchAllTasks(),
-          onData: (tasks) => CoordinatorSuccess(
-            message: 'Live tasks updated',
-            tasks: tasks,
-          ),
-          onError: (error, stackTrace) => CoordinatorFailure(error: error.toString()),
-        );
+        final result = await _taskRepository.fetchTasksPage(
+            page: 0, size: _pageSize);
+        _tasks.addAll(result.content);
+        _taskHasMore = !result.isLast;
+        emit(CoordinatorSuccess(
+          message: 'Tasks loaded',
+          tasks: List.of(_tasks),
+          hasMore: _taskHasMore,
+        ));
+      } on OfflineException {
+        // Offline: serve whatever is cached locally; no further paging.
+        _tasks.addAll(await _taskRepository.getAllTasks());
+        _taskHasMore = false;
+        emit(CoordinatorSuccess(
+          message: 'Showing cached tasks',
+          tasks: List.of(_tasks),
+          hasMore: false,
+        ));
       } catch (e) {
         emit(CoordinatorFailure(error: e.toString()));
       }
     });
 
+    on<LoadMoreTasksEvent>((event, emit) async {
+      if (_taskLoading || !_taskHasMore) return;
+      _taskLoading = true;
+      emit(CoordinatorSuccess(
+          message: 'Loading more',
+          tasks: List.of(_tasks),
+          hasMore: _taskHasMore,
+          isLoadingMore: true));
+      try {
+        final result = await _taskRepository.fetchTasksPage(
+            page: _taskPage + 1, size: _pageSize);
+        _taskPage += 1;
+        _tasks.addAll(result.content);
+        _taskHasMore = !result.isLast;
+      } on OfflineException {
+        _taskHasMore = false;
+      } catch (_) {
+        // Keep what we have; stop the spinner. A later scroll can retry.
+      } finally {
+        _taskLoading = false;
+      }
+      emit(CoordinatorSuccess(
+          message: 'Tasks page ${_taskPage + 1}',
+          tasks: List.of(_tasks),
+          hasMore: _taskHasMore,
+          isLoadingMore: false));
+    });
+
 
     on<DeleteTaskEvent>((event, emit) async {
-      emit(CoordinatorLoading());
       try {
         await _taskRepository.deleteTask(event.taskId);
-        emit(
-          CoordinatorSuccess(
-            message: 'Task deleted successfully',
-            tasks: await _taskRepository.getAllTasks(),
-          ),
-        );
+        // Drop it from the paginated list so the view stays consistent with
+        // the load-more state (no full-list reload that would desync paging).
+        _tasks.removeWhere((t) => t.id == event.taskId);
+        emit(CoordinatorSuccess(
+          message: 'Task deleted successfully',
+          tasks: List.of(_tasks),
+          hasMore: _taskHasMore,
+        ));
+      } on ApiException catch (e) {
+        emit(CoordinatorFailure(error: e.message));
       } catch (e) {
         emit(CoordinatorFailure(error: e.toString()));
       }
     });
 
     on<UpdateTaskEvent>((event, emit) async {
-      emit(CoordinatorLoading());
       try {
         await _taskRepository.updateTask(event.updatedTask);
-        final tasks = await _taskRepository.getAllTasks();
-        emit(CoordinatorSuccess(message: 'Task updated Successfully',tasks: tasks));
+        // Replace in place within the paginated list.
+        final i = _tasks.indexWhere((t) => t.id == event.updatedTask.id);
+        if (i >= 0) {
+          _tasks[i] = event.updatedTask;
+        }
+        emit(CoordinatorSuccess(
+          message: 'Task updated Successfully',
+          tasks: List.of(_tasks),
+          hasMore: _taskHasMore,
+        ));
       } catch (e) {
         emit(CoordinatorFailure(error: e.toString()));
       }
@@ -124,17 +197,58 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
 
     on<FetchUsersEvent>((event, emit) async {
       emit(CoordinatorLoading());
+      _users.clear();
+      _userPage = 0;
+      _userHasMore = true;
       try {
-        final users = await _userRepository.getAllUsers();
-        emit(
-          UserSuccess(
-            message: 'Users fetched successfully',
-            users: users,
-          ),
-        );
+        final result = await _userRepository.fetchUsersPage(
+            page: 0, size: _pageSize);
+        _users.addAll(result.content);
+        _userHasMore = !result.isLast;
+        emit(UserSuccess(
+          message: 'Users fetched successfully',
+          users: List.of(_users),
+          hasMore: _userHasMore,
+        ));
+      } on OfflineException {
+        _users.addAll(await _userRepository.getAllUsers());
+        _userHasMore = false;
+        emit(UserSuccess(
+          message: 'Showing cached users',
+          users: List.of(_users),
+          hasMore: false,
+        ));
       } catch (e) {
         emit(UserFailure(error: e.toString()));
       }
+    });
+
+    on<LoadMoreUsersEvent>((event, emit) async {
+      if (_userLoading || !_userHasMore) return;
+      _userLoading = true;
+      emit(UserSuccess(
+          message: 'Loading more',
+          users: List.of(_users),
+          hasMore: _userHasMore,
+          isLoadingMore: true));
+      try {
+        final result = await _userRepository.fetchUsersPage(
+            page: _userPage + 1, size: _pageSize);
+        _userPage += 1;
+        _users.addAll(result.content);
+        _userHasMore = !result.isLast;
+      } on OfflineException {
+        _userHasMore = false;
+      } catch (_) {
+        // Keep current list; stop spinner.
+      } finally {
+        _userLoading = false;
+      }
+      emit(UserSuccess(
+          message: 'Users page ${_userPage + 1}',
+          users: List.of(_users),
+          hasMore: _userHasMore,
+          isLoadingMore: false));
     });
 
     on<CreateResourceRequestEvent>((event, emit) async {
@@ -154,7 +268,8 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
           emit(const CoordinatorFailure(error: 'All fields are required'));
           return;
         } else {
-          _requestRepository.addRequest(request);
+          // Safe write: server when online, outbox offline.
+          await _requestRepository.addRequest(request);
           debugPrint('Request created successfully');
           emit(
             const RequestSuccess(
@@ -162,6 +277,8 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
             ),
           );
         }
+      } on ApiException catch (e) {
+        emit(CoordinatorFailure(error: e.message));
       } catch (e) {
         emit(CoordinatorFailure(error: e.toString()));
       }
@@ -169,16 +286,58 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
 
     on<FetchResourcesEvent>((event, emit) async {
       emit(CoordinatorLoading());
+      _resources.clear();
+      _resourcePage = 0;
+      _resourceHasMore = true;
       try {
-        emit(
-          ResourceSuccess(
-            message: 'Resources fetched successfully',
-            resources: await _resourceRepository.getAllResources(),
-          ),
-        );
+        final result = await _resourceRepository.fetchResourcesPage(
+            page: 0, size: _pageSize);
+        _resources.addAll(result.content);
+        _resourceHasMore = !result.isLast;
+        emit(ResourceSuccess(
+          message: 'Resources fetched successfully',
+          resources: List.of(_resources),
+          hasMore: _resourceHasMore,
+        ));
+      } on OfflineException {
+        _resources.addAll(await _resourceRepository.getAllResources());
+        _resourceHasMore = false;
+        emit(ResourceSuccess(
+          message: 'Showing cached resources',
+          resources: List.of(_resources),
+          hasMore: false,
+        ));
       } catch (e) {
         emit(ResourceFailure(error: e.toString()));
       }
+    });
+
+    on<LoadMoreResourcesEvent>((event, emit) async {
+      if (_resourceLoading || !_resourceHasMore) return;
+      _resourceLoading = true;
+      emit(ResourceSuccess(
+          message: 'Loading more',
+          resources: List.of(_resources),
+          hasMore: _resourceHasMore,
+          isLoadingMore: true));
+      try {
+        final result = await _resourceRepository.fetchResourcesPage(
+            page: _resourcePage + 1, size: _pageSize);
+        _resourcePage += 1;
+        _resources.addAll(result.content);
+        _resourceHasMore = !result.isLast;
+      } on OfflineException {
+        _resourceHasMore = false;
+      } catch (_) {
+        // Keep current list; stop spinner.
+      } finally {
+        _resourceLoading = false;
+      }
+      emit(ResourceSuccess(
+          message: 'Resources page ${_resourcePage + 1}',
+          resources: List.of(_resources),
+          hasMore: _resourceHasMore,
+          isLoadingMore: false));
     });
 
     on<AddResourceEvent>((event, emit) async {
@@ -214,6 +373,8 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
     on<FetchRequestsAndResponsesEvent>((event, emit) async {
       emit(CoordinatorLoading());
       try {
+        await _requestRepository.fetchRequests();
+        await _responseRepository.fetchResponses();
         final allRequests = await _requestRepository.getAllRequests();
         final allResponses = await _responseRepository.getAllResponses();
         debugPrint('Responses: $allResponses');
@@ -238,6 +399,7 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
     on<MarkResponseTaskAssignedEvent>((event, emit) async {
       emit(CoordinatorLoading());
       try {
+        // Contention-sensitive → online-only PATCH.
         await _responseRepository.assignTaskFromResponse(event.responseId);
         final allRequests = await _requestRepository.getAllRequests();
         final allResponses = await _responseRepository.getAllResponses();
@@ -248,6 +410,8 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
               responses: allResponses
           ),
         );
+      } on ApiException catch (e) {
+        emit(CoordinatorFailure(error: e.message));
       } catch (e) {
         emit(CoordinatorFailure(error: e.toString()));
       }
@@ -256,6 +420,7 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
     on<FetchVerificationTasksEvent>((event, emit) async {
       emit(CoordinatorLoading());
       try {
+        await _taskRepository.fetchTasks(status: 'In Verification');
         final tasks = await _taskRepository.getAllTasks();
         final verifiedTasks = tasks
             .where(
@@ -276,13 +441,11 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
 
     on<MarkTaskCompletedEvent>((event, emit) async {
       try {
+        // Server approves completion and clears inTask for assigned
+        // volunteers; contention-sensitive → online-only.
+        await _taskRepository.completeTask(event.taskId);
+
         final tasks = await _taskRepository.getAllTasks();
-        final index = tasks.indexWhere((t) => t.id == event.taskId);
-        if (index == -1) throw Exception("Task not found");
-
-        tasks[index].status = 'Completed';
-        await _taskRepository.updateTask(tasks[index]);
-
         final updatedVerificationTasks =
         tasks.where((task) => task.status == 'In Verification').toList();
 
@@ -290,6 +453,8 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
           message: 'Task marked as completed successfully',
           tasks: updatedVerificationTasks,
         ));
+      } on ApiException catch (e) {
+        emit(CoordinatorFailure(error: e.message));
       } catch (e) {
         emit(CoordinatorFailure(error: e.toString()));
       }
@@ -298,6 +463,8 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
     on<FetchApplicationsWithUsers>((event, emit) async {
       emit(CoordinatorLoading());
       try {
+        await _applicationRepository.fetchApplications();
+        await _userRepository.fetchUsers();
         final applications = await _applicationRepository.getAllApplications();
         final users = await _userRepository.getAllUsers();
 
@@ -316,7 +483,10 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
     on<AcceptApplication>((event, emit) async {
       emit(CoordinatorLoading());
       try {
+        // Contention-sensitive → online-only PATCH; server promotes the
+        // applicant to COORDINATOR.
         await _applicationRepository.acceptApplication(event.applicationId);
+        await _userRepository.fetchUsers();
         final applications = await _applicationRepository.getAllApplications();
         final users = await _userRepository.getAllUsers();
         emit(
@@ -326,6 +496,8 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
             users: users,
           ),
         );
+      } on ApiException catch (e) {
+        emit(CoordinatorFailure(error: e.message));
       } catch (e) {
         emit(CoordinatorFailure(error: e.toString()));
       }
@@ -334,6 +506,8 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
     on<RejectApplication>((event, emit) async {
       emit(CoordinatorLoading());
       try {
+        // Contention-sensitive → online-only PATCH; the applicant's
+        // isSubmitted resets server-side so they can re-apply.
         await _applicationRepository.rejectApplication(event.applicationId);
         final applications = await _applicationRepository.getAllApplications();
         final users = await _userRepository.getAllUsers();
@@ -344,6 +518,8 @@ class CoordinatorBloc extends Bloc<CoordinatorEvent, CoordinatorState> {
             users: users,
           ),
         );
+      } on ApiException catch (e) {
+        emit(CoordinatorFailure(error: e.message));
       } catch (e) {
         emit(CoordinatorFailure(error: e.toString()));
       }

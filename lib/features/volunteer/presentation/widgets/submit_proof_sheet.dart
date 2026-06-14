@@ -1,6 +1,7 @@
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 
 const Color primaryColor = AppColors.primary;
@@ -96,23 +97,23 @@ class _SubmitProofSheetState extends State<SubmitProofSheet> {
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
-        left: 16,
-        right: 16,
-        top: 16,
+        left: 16.w,
+        right: 16.w,
+        top: 16.h,
       ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               "Submit Proof",
               style: TextStyle(
-                fontSize: 20,
+                fontSize: 20.sp,
                 fontWeight: FontWeight.bold,
                 color: primaryColor,
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
 
             TextField(
               controller: messageController,
@@ -122,7 +123,7 @@ class _SubmitProofSheetState extends State<SubmitProofSheet> {
                 border: OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
 
             ElevatedButton(
               onPressed: () => _pickFiles(context),
@@ -130,15 +131,15 @@ class _SubmitProofSheetState extends State<SubmitProofSheet> {
                 backgroundColor: AppColors.primaryDark,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(8.r),
                 ),
                 elevation: 4, // Adds shadow
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
               ),
-              child: const Text(
+              child: Text(
                 "Add Images/Videos",
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -146,18 +147,18 @@ class _SubmitProofSheetState extends State<SubmitProofSheet> {
 
 
             if (selectedFiles.isNotEmpty) ...[
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: selectedFiles.map((file) {
                   if (file.path.endsWith(".mp4")) {
-                    return const Icon(Icons.videocam, size: 48, color: Colors.blue);
+                    return Icon(Icons.videocam, size: 48.r, color: Colors.blue);
                   } else {
                     return Image.file(
                       File(file.path),
-                      width: 80,
-                      height: 80,
+                      width: 80.w,
+                      height: 80.h,
                       fit: BoxFit.cover,
                     );
                   }
@@ -165,7 +166,7 @@ class _SubmitProofSheetState extends State<SubmitProofSheet> {
               ),
             ],
 
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
             ElevatedButton(
               onPressed: () {
                 if (messageController.text.isNotEmpty || selectedFiles.isNotEmpty) {
@@ -179,7 +180,7 @@ class _SubmitProofSheetState extends State<SubmitProofSheet> {
               },
               child: const Text("Submit", style: TextStyle(color: primaryColor)),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
           ],
         ),
       ),

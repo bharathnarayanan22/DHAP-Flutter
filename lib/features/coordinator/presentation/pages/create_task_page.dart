@@ -8,6 +8,7 @@ import 'package:dhap_flutter_project/features/coordinator/bloc/coordinator_event
 import 'package:dhap_flutter_project/features/coordinator/presentation/widgets/location_input_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:latlong2/latlong.dart';
 // import 'package:flutter_bloc/flutter_bloc.dart';
 // import '../../bloc/coordinator_bloc.dart';
@@ -74,9 +75,12 @@ class _CreateTasksPageState extends State<CreateTasksPage> {
     return InputDecoration(
       labelText: label,
       labelStyle: const TextStyle(color: primaryColor, fontWeight: FontWeight.w500),
+      // Keep the label as an in-field placeholder (dark on white) instead of
+      // floating it onto the fill/background seam where it gets clipped.
+      floatingLabelBehavior: FloatingLabelBehavior.never,
       filled: true,
       fillColor: inputFillColor,
-      prefixIcon: Icon(icon, color: primaryColor, size: 20),
+      prefixIcon: Icon(icon, color: primaryColor, size: 20.r),
       // border: OutlineInputBorder(
       //   borderRadius: BorderRadius.circular(10),
       //   borderSide: BorderSide.none,
@@ -89,14 +93,15 @@ class _CreateTasksPageState extends State<CreateTasksPage> {
       //   borderRadius: BorderRadius.circular(10),
       //   borderSide: const BorderSide(color: accentColor, width: 2.0),
       // ),
-      contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+      contentPadding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 10.w),
     );
   }
 
   Future<void> _setLocationFromAddress(String address, bool isStart) async {
     if (address.isEmpty) return;
     try {
-      List<Location> locations = await locationFromAddress(address);
+      List<Location> locations = await locationFromAddress(address)
+          .timeout(const Duration(seconds: 10));
       if (locations.isNotEmpty) {
         LatLng newLocation = LatLng(locations.first.latitude, locations.first.longitude);
         setState(() {
@@ -115,8 +120,16 @@ class _CreateTasksPageState extends State<CreateTasksPage> {
         );
       }
     } catch (e) {
+      // Geocoding goes through the platform Geocoder (Play Services) which
+      // times out / fails on emulators. Log the raw cause, but guide the user
+      // to the always-available fallback instead of showing the exception.
+      debugPrint('Geocoding failed for "$address": $e');
       _scaffoldMessengerKey.currentState?.showSnackBar(
-        SnackBar(content: Text('Geocoding Error: ${e.toString()}')),
+        const SnackBar(
+          content: Text(
+            "Couldn't look up that address. Please tap on the map to set the location.",
+          ),
+        ),
       );
     }
   }
@@ -174,7 +187,7 @@ class _CreateTasksPageState extends State<CreateTasksPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(widget.existingTask != null ? Icons.edit : Icons.add_task, color: Colors.white),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8.w),
                   Text(
                     widget.existingTask != null ? "Edit Task" : "Create New Task",
                     style: const TextStyle(fontWeight: FontWeight.bold),
@@ -185,14 +198,14 @@ class _CreateTasksPageState extends State<CreateTasksPage> {
               foregroundColor: Colors.white,
             ),
             body: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(16.r),
               child: Center(
                 child: Container(
-                  constraints: const BoxConstraints(maxWidth: 600),
-                  padding: const EdgeInsets.all(24),
+                  constraints: BoxConstraints(maxWidth: 600.w),
+                  padding: EdgeInsets.all(24.r),
                   decoration: BoxDecoration(
                     color: primaryColor,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(16.r),
                     boxShadow: const [
                       BoxShadow(
                         color: Colors.black38,
@@ -212,14 +225,14 @@ class _CreateTasksPageState extends State<CreateTasksPage> {
                           decoration: _getInputDecoration(label: 'Task Title', icon: Icons.title),
                           validator: (value) => value!.isEmpty ? 'Please enter a task title' : null,
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: 16.h),
                         TextFormField(
                           controller: _descriptionController,
                           decoration: _getInputDecoration(label: 'Detailed Description', icon: Icons.description),
                           maxLines: 3,
                           validator: (value) => value!.isEmpty ? 'Please enter a description' : null,
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: 16.h),
                         TextFormField(
                           controller: _volunteerController,
                           decoration: _getInputDecoration(label: 'Volunteers Needed', icon: Icons.people_alt_outlined),
@@ -231,7 +244,7 @@ class _CreateTasksPageState extends State<CreateTasksPage> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 24),
+                        SizedBox(height: 24.h),
 
                         LocationInputSection(
                           title: "1. Start Location ",
@@ -243,7 +256,7 @@ class _CreateTasksPageState extends State<CreateTasksPage> {
                           mapColor: Colors.lightGreen,
                           mapIcon: Icons.location_on,
                         ),
-                        const SizedBox(height: 24),
+                        SizedBox(height: 24.h),
 
                         LocationInputSection(
                           title: "2. Delivery Location ",
@@ -256,7 +269,7 @@ class _CreateTasksPageState extends State<CreateTasksPage> {
                           mapIcon: Icons.local_shipping,
                         ),
 
-                        const SizedBox(height: 30),
+                        SizedBox(height: 30.h),
 
                         Center(
                           child: ElevatedButton.icon(
@@ -270,8 +283,8 @@ class _CreateTasksPageState extends State<CreateTasksPage> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: accentColor,
                               foregroundColor: Colors.white,
-                              minimumSize: const Size(double.infinity, 50),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              minimumSize: Size(double.infinity, 50.h),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
                               elevation: 5,
                             ),
                             onPressed: state is CommonLoading

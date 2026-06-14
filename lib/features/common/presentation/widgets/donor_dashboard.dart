@@ -10,6 +10,7 @@ import 'package:dhap_flutter_project/features/donor/presentation/pages/donate_re
 import 'package:dhap_flutter_project/features/donor/presentation/pages/view_resource_requests_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const Color primaryColor = AppColors.primary;
 const Color accentColor = AppColors.accent;
@@ -42,35 +43,60 @@ class _DonorDashboardState extends State<DonorDashboard> {
           if (state is CommonLoading) {
             return const Center(child: CircularProgressIndicator());
           } else if (state is FetchDataSuccess) {
-            debugPrint('${_userDetails.resourceIds}');
-            final requests = state.requests
-                .where((r) => r.status == 'Pending')
-                .length;
+            // Pending-requests count comes from the dashboard stats (no full
+            // request list is downloaded here anymore); fall back to cached
+            // requests only until the first stats load.
+            final stats = state.stats;
+            final requests = stats != null
+                ? stats.requests.pending
+                : state.requests.where((r) => r.status == 'Pending').length;
 
-            final resources = _userDetails.resourceIds.length;
+            // The server links donations by Resource.donorId (it has no
+            // user.resourceIds field), so count the donor's own resources from
+            // state.resources rather than the fragile in-memory resourceIds
+            // mirror. This updates immediately: a new donation is saved locally
+            // and the live watch on resources re-emits FetchDataSuccess.
+            var myUserId = _userDetails.id;
+            for (final u in state.users) {
+              if (u.email == _userDetails.email) {
+                myUserId = u.id;
+                break;
+              }
+            }
+            final resources =
+                state.resources.where((r) => r.donorId == myUserId).length;
 
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
+            final dashboardBloc = context.read<CommonBloc>();
+            return RefreshIndicator(
+              onRefresh: () async {
+                dashboardBloc.add(RefreshDataEvent());
+                await dashboardBloc.stream
+                    .firstWhere((s) => s is FetchDataSuccess || s is CommonFailure)
+                    .timeout(const Duration(seconds: 5), onTimeout: () => state);
+              },
+              child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.all(16.0.r),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.waving_hand,
-                          color: primaryColor, size: 24),
-                      const SizedBox(width: 8),
+                      Icon(Icons.waving_hand,
+                          color: primaryColor, size: 24.r),
+                      SizedBox(width: 8.w),
                       Text(
                         'Welcome, ${_userDetails.name}!',
-                        style: const TextStyle(
-                          fontSize: 24,
+                        style: TextStyle(
+                          fontSize: 24.sp,
                           fontWeight: FontWeight.bold,
                           color: primaryColor,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20.h),
 
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -95,24 +121,24 @@ class _DonorDashboardState extends State<DonorDashboard> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20.h),
                   const Divider(color: Colors.grey),
-                  const SizedBox(height: 15),
-                  const Row(
+                  SizedBox(height: 15.h),
+                  Row(
                     children: [
-                      Icon(Icons.flash_on),
-                      SizedBox(width: 6),
+                      const Icon(Icons.flash_on),
+                      SizedBox(width: 6.w),
                       Text(
                         'Quick Actions',
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: 20.sp,
                           fontWeight: FontWeight.bold,
                           color: primaryColor,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16.h),
 
                   DashboardCard(
                     icon: Icons.campaign,
@@ -133,31 +159,35 @@ class _DonorDashboardState extends State<DonorDashboard> {
                       );
                     },
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12.h),
                   DashboardCard(
                     icon: Icons.inventory,
                     title: 'Donate Resources',
                     imageAsset: 'images/r3.svg',
                     description:
                     'Offer food, clothing, medicine, or other essentials to support relief efforts.',
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => BlocProvider(
-                          create: (context) => DonorBloc(),
-                          child:
-                          DonateResourcesPage(userDetails: _userDetails),
+                    onTap: () async {
+                      final result = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => BlocProvider(
+                            create: (context) => DonorBloc(),
+                            child:
+                            DonateResourcesPage(userDetails: _userDetails),
+                          ),
                         ),
-                      ),
-                    ).then((result) {
+                      );
                       if (result is User) {
                         setState(() {
                           _userDetails = result;
                         });
-                        if (!context.mounted) return;
-                        context.read<CommonBloc>().add(FetchDataEvent());
                       }
-                    }),
+                      if (!context.mounted) return;
+                      // Always refresh on return — the user may have donated
+                      // and then backed out manually (result not a User), so
+                      // gating the refresh on the popped result misses it.
+                      context.read<CommonBloc>().add(RefreshDataEvent());
+                    },
                   ),
                   // const SizedBox(height: 12),
                   // DashboardCard(
@@ -175,6 +205,7 @@ class _DonorDashboardState extends State<DonorDashboard> {
                   // ),
                 ],
               ),
+            ),
             );
           } else if (state is CommonFailure) {
             return Center(child: Text("Error: ${state.error}"));

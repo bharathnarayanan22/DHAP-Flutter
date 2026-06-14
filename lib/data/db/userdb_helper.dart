@@ -137,6 +137,7 @@ class UserDbHelper {
     if (doc == null) return null;
 
     return User(
+      id: doc.string('id'),
       name: doc.string('name') ?? '',
       email: doc.string('email') ?? '',
       password: doc.string('password') ?? '',

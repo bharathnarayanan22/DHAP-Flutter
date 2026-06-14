@@ -1,8 +1,10 @@
+import 'package:dhap_flutter_project/core/config/api_config.dart';
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'dart:io';
 import 'package:dhap_flutter_project/features/coordinator/presentation/widgets/verification_cards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:video_player/video_player.dart';
 import 'package:dhap_flutter_project/features/coordinator/bloc/coordinator_bloc.dart';
 import 'package:dhap_flutter_project/features/coordinator/bloc/coordinator_event.dart';
@@ -34,7 +36,11 @@ class _VerifyTasksPageState extends State<VerifyTasksPage> {
         for (final path in proof.mediaPaths) {
           if ((path.endsWith('.mp4') || path.endsWith('.mov')) &&
               !_controllers.containsKey(path)) {
-            final controller = VideoPlayerController.file(File(path));
+            // Synced proofs are server URLs; offline-pending ones local files.
+            final controller = path.startsWith('http')
+                ? VideoPlayerController.networkUrl(
+                    Uri.parse(ApiConfig.resolveMediaUrl(path)))
+                : VideoPlayerController.file(File(path));
             await controller.initialize();
             controller.setLooping(true);
             _controllers[path] = controller;
@@ -73,12 +79,12 @@ class _VerifyTasksPageState extends State<VerifyTasksPage> {
       child: Scaffold(
         backgroundColor: Colors.grey[200],
         appBar: AppBar(
-          title: const Row(
+          title: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.verified, color: Colors.white, size: 24),
-              SizedBox(width: 8),
-              Text(
+              Icon(Icons.verified, color: Colors.white, size: 24.r),
+              SizedBox(width: 8.w),
+              const Text(
                 "Verify Tasks",
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),

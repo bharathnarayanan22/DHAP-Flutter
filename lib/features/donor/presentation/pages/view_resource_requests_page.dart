@@ -6,6 +6,7 @@ import 'package:dhap_flutter_project/features/donor/bloc/donor_state.dart';
 import 'package:dhap_flutter_project/features/donor/presentation/widgets/requests_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const Color primaryColor = AppColors.primary;
 
@@ -36,12 +37,12 @@ class _ViewResourceRequestsPageState extends State<ViewResourceRequestsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.request_page, color: Colors.white, size: 24),
-            SizedBox(width: 8),
-            Text(
+            Icon(Icons.request_page, color: Colors.white, size: 24.r),
+            SizedBox(width: 8.w),
+            const Text(
               "Resource Requests",
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
@@ -72,7 +73,7 @@ class _ViewResourceRequestsPageState extends State<ViewResourceRequestsPage> {
             final requests = state.requests;
             return Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1000),
+                constraints: BoxConstraints(maxWidth: 1000.w),
                 child: Center(
                   child: ListView.builder(
                     itemCount: requests.length,

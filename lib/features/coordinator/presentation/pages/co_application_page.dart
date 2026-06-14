@@ -6,6 +6,7 @@ import 'package:dhap_flutter_project/features/coordinator/bloc/coordinator_event
 import 'package:dhap_flutter_project/features/coordinator/bloc/coordinator_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const Color primaryColor = AppColors.primary;
 const Color accentColor = AppColors.accent;
@@ -52,7 +53,16 @@ class _CoordinatorApplicationsPageState
     List<Map<String, dynamic>> filtered = [];
 
     for (var app in applications) {
-      final user = users.firstWhere((u) => u.email == app.email);
+      User? user;
+      for (final u in users) {
+        if (u.email == app.email) {
+          user = u;
+          break;
+        }
+      }
+      // Skip applications whose applicant no longer has a matching user doc,
+      // rather than throwing and crashing the whole list.
+      if (user == null) continue;
       final matchesStatus =
           _selectedStatus == 'All' ||
           app.status.toLowerCase() == _selectedStatus.toLowerCase();
@@ -70,12 +80,12 @@ class _CoordinatorApplicationsPageState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.assignment_ind, color: Colors.white, size: 24),
-            SizedBox(width: 8),
-            Text("Applications", style: TextStyle(fontWeight: FontWeight.bold)),
+            Icon(Icons.assignment_ind, color: Colors.white, size: 24.r),
+            SizedBox(width: 8.w),
+            const Text("Applications", style: TextStyle(fontWeight: FontWeight.bold)),
           ],
         ),
         backgroundColor: primaryColor,
@@ -97,9 +107,9 @@ class _CoordinatorApplicationsPageState
             return Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 12.h,
                   ),
                   child: Row(
                     children: [
@@ -113,24 +123,24 @@ class _CoordinatorApplicationsPageState
                               color: primaryColor,
                             ),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(10.r),
                               borderSide: BorderSide.none,
                             ),
                             filled: true,
                             fillColor: Colors.white,
-                            contentPadding: const EdgeInsets.symmetric(
+                            contentPadding: EdgeInsets.symmetric(
                               vertical: 0,
-                              horizontal: 10,
+                              horizontal: 10.w,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      SizedBox(width: 12.w),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        padding: EdgeInsets.symmetric(horizontal: 12.w),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(10.r),
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
@@ -165,7 +175,7 @@ class _CoordinatorApplicationsPageState
                   child: filteredApps.isEmpty
                       ? const Center(child: Text('No applications found.'))
                       : ListView.builder(
-                          padding: const EdgeInsets.all(16),
+                          padding: EdgeInsets.all(16.r),
                           itemCount: filteredApps.length,
                           itemBuilder: (context, index) {
                             final app = filteredApps[index]['app'];
@@ -173,45 +183,45 @@ class _CoordinatorApplicationsPageState
 
                             return Card(
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
+                                borderRadius: BorderRadius.circular(16.r),
                               ),
-                              margin: const EdgeInsets.only(bottom: 16),
+                              margin: EdgeInsets.only(bottom: 16.h),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   Container(
-                                    padding: const EdgeInsets.all(16),
-                                    decoration: const BoxDecoration(
+                                    padding: EdgeInsets.all(16.r),
+                                    decoration: BoxDecoration(
                                       color: primaryColor,
                                       borderRadius: BorderRadius.only(
-                                        topLeft: Radius.circular(16),
-                                        topRight: Radius.circular(16),
+                                        topLeft: Radius.circular(16.r),
+                                        topRight: Radius.circular(16.r),
                                       ),
                                     ),
                                     child: Row(
                                       children: [
                                         CircleAvatar(
-                                          radius: 24,
+                                          radius: 24.r,
                                           backgroundColor: accentColor,
                                           child: Text(
                                             user.name.isNotEmpty
                                                 ? user.name[0].toUpperCase()
                                                 : '?',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: Colors.white,
                                               fontWeight: FontWeight.bold,
-                                              fontSize: 20,
+                                              fontSize: 20.sp,
                                             ),
                                           ),
                                         ),
-                                        const SizedBox(width: 16),
+                                        SizedBox(width: 16.w),
                                         Expanded(
                                           child: Text(
                                             user.name,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: Colors.white,
                                               fontWeight: FontWeight.bold,
-                                              fontSize: 18,
+                                              fontSize: 18.sp,
                                             ),
                                           ),
                                         ),
@@ -225,10 +235,10 @@ class _CoordinatorApplicationsPageState
                                               ),
                                             );
                                           },
-                                          icon: const Icon(
+                                          icon: Icon(
                                             Icons.remove_red_eye,
                                             color: primaryColor,
-                                            size: 20,
+                                            size: 20.r,
                                           ),
                                           label: const Text(
                                             'View Profile',
@@ -242,7 +252,7 @@ class _CoordinatorApplicationsPageState
                                             backgroundColor: Colors.white,
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(12),
+                                                  BorderRadius.circular(12.r),
                                             ),
                                           ),
                                         ),
@@ -251,7 +261,7 @@ class _CoordinatorApplicationsPageState
                                   ),
 
                                   Container(
-                                    padding: const EdgeInsets.all(16),
+                                    padding: EdgeInsets.all(16.r),
                                     color: Colors.white,
                                     child: Column(
                                       crossAxisAlignment:
@@ -259,12 +269,12 @@ class _CoordinatorApplicationsPageState
                                       children: [
                                         Text(
                                           app.message,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             color: primaryColor,
-                                            fontSize: 15,
+                                            fontSize: 15.sp,
                                           ),
                                         ),
-                                        const SizedBox(height: 12),
+                                        SizedBox(height: 12.h),
                                         app.status.toLowerCase() == 'pending'
                                             ? Row(
                                                 mainAxisAlignment:
@@ -295,12 +305,12 @@ class _CoordinatorApplicationsPageState
                                                       shape: RoundedRectangleBorder(
                                                         borderRadius:
                                                             BorderRadius.circular(
-                                                              12,
+                                                              12.r,
                                                             ),
                                                       ),
                                                     ),
                                                   ),
-                                                  const SizedBox(width: 8),
+                                                  SizedBox(width: 8.w),
                                                   ElevatedButton.icon(
                                                     onPressed: () {
                                                       context
@@ -326,7 +336,7 @@ class _CoordinatorApplicationsPageState
                                                       shape: RoundedRectangleBorder(
                                                         borderRadius:
                                                             BorderRadius.circular(
-                                                              12,
+                                                              12.r,
                                                             ),
                                                       ),
                                                     ),
@@ -339,9 +349,9 @@ class _CoordinatorApplicationsPageState
                                                 children: [
                                                   Container(
                                                     padding:
-                                                        const EdgeInsets.symmetric(
-                                                          vertical: 6,
-                                                          horizontal: 12,
+                                                        EdgeInsets.symmetric(
+                                                          vertical: 6.h,
+                                                          horizontal: 12.w,
                                                         ),
                                                     decoration: BoxDecoration(
                                                       color:
@@ -352,7 +362,7 @@ class _CoordinatorApplicationsPageState
                                                           : rejectColor,
                                                       borderRadius:
                                                           BorderRadius.circular(
-                                                            12,
+                                                            12.r,
                                                           ),
                                                     ),
                                                     child: Row(
@@ -366,10 +376,10 @@ class _CoordinatorApplicationsPageState
                                                                     .check_circle
                                                               : Icons.cancel,
                                                           color: Colors.white,
-                                                          size: 16,
+                                                          size: 16.r,
                                                         ),
-                                                        const SizedBox(
-                                                          width: 6,
+                                                        SizedBox(
+                                                          width: 6.w,
                                                         ),
                                                         Text(
                                                           app.status

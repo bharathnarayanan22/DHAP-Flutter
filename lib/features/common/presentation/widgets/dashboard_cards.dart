@@ -1,5 +1,6 @@
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class DashboardCard extends StatelessWidget {
@@ -25,7 +26,7 @@ class DashboardCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(12.r),
           boxShadow: [
             BoxShadow(
               color: AppColors.primary.withAlpha((0.25 * 255).round()),
@@ -37,7 +38,7 @@ class DashboardCard extends StatelessWidget {
         ),
         child: Card(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(12.r),
           ),
           elevation: 6,
 
@@ -45,10 +46,10 @@ class DashboardCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
-                padding: const EdgeInsets.all(12),
-                decoration: const BoxDecoration(
+                padding: EdgeInsets.all(12.r),
+                decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(12.r)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -56,57 +57,57 @@ class DashboardCard extends StatelessWidget {
                     Row(
                       children: [
                         if (icon != null)
-                          Icon(icon, color: AppColors.primary, size: 28),
-                        if (icon != null) const SizedBox(width: 8),
+                          Icon(icon, color: AppColors.primary, size: 28.r),
+                        if (icon != null) SizedBox(width: 8.w),
 
                         Text(
                           title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.primary,
-                            fontSize: 18,
+                            fontSize: 18.sp,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                       ],
                     ),
-                    const Icon(
+                    Icon(
                       Icons.arrow_forward_ios,
                       color: AppColors.primary,
-                      size: 18,
+                      size: 18.r,
                     ),
                   ],
                 ),
               ),
 
               Container(
-                padding: const EdgeInsets.all(12),
-                decoration: const BoxDecoration(
+                padding: EdgeInsets.all(12.r),
+                decoration: BoxDecoration(
                   color: AppColors.primary,
-                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(12)),
+                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(12.r)),
                 ),
                 child: Row(
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(8.r),
                       child: isSvg
                           ? SvgPicture.asset(
                               imageAsset,
-                              width: 200,
-                              height: 200,
+                              width: 200.w,
+                              height: 200.h,
                               fit: BoxFit.cover,
                             )
                           : Image.asset(
                               imageAsset,
-                              width: 200,
-                              height: 200,
+                              width: 200.w,
+                              height: 200.h,
                               fit: BoxFit.cover,
                             ),
                     ),
-                    const SizedBox(width: 16),
+                    SizedBox(width: 16.w),
                     Expanded(
                       child: Text(
                         description,
-                        style: const TextStyle(color: Colors.white, fontSize: 14),
+                        style: TextStyle(color: Colors.white, fontSize: 14.sp),
                       ),
                     ),
                   ],

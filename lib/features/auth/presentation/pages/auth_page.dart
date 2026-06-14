@@ -1,6 +1,7 @@
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../bloc/auth_bloc.dart';
 import '../../bloc/auth_event.dart';
@@ -53,7 +54,7 @@ class AuthView extends StatelessWidget {
 
           return Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
+              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 40.h),
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 400),
                 switchInCurve: Curves.easeIn,
@@ -75,11 +76,11 @@ class AuthView extends StatelessWidget {
                   child: Card(
                     elevation: 8,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(16.r),
                     ),
                     child: Container(
-                      padding: const EdgeInsets.all(24),
-                      constraints: const BoxConstraints(maxWidth: 400),
+                      padding: EdgeInsets.all(24.r),
+                      constraints: BoxConstraints(maxWidth: 400.w),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -89,34 +90,34 @@ class AuthView extends StatelessWidget {
                               Text(
                                 isLogin ? 'Welcome Back' : 'Join Us',
                                 style: GoogleFonts.poppins(
-                                  fontSize: 28,
+                                  fontSize: 28.sp,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.primary,
                                 ),
                               ),
-                              const SizedBox(width: 10),
+                              SizedBox(width: 10.w),
                               Icon(
                                 isLogin ? Icons.waving_hand : Icons.handshake,
                                 color: AppColors.primary,
-                                size: 40,
+                                size: 40.r,
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
+                          SizedBox(height: 8.h),
                           Text(
                             isLogin
                                 ? 'Login to your account'
                                 : 'Create a new account',
                             style: GoogleFonts.poppins(
-                              fontSize: 16,
+                              fontSize: 16.sp,
                               color: Colors.grey[600],
                             ),
                           ),
-                          const SizedBox(height: 24),
+                          SizedBox(height: 24.h),
                           isLogin
                               ? const LoginForm(key: ValueKey('loginForm'))
                               : const SignupForm(key: ValueKey('signupForm')),
-                          const SizedBox(height: 16),
+                          SizedBox(height: 16.h),
                           TextButton(
                             onPressed: () {
                               debugPrint("Toggle Auth Mode");

@@ -1,7 +1,9 @@
+import 'package:dhap_flutter_project/core/config/api_config.dart';
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'dart:io';
 import 'package:dhap_flutter_project/data/model/task_model.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:video_player/video_player.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dhap_flutter_project/features/coordinator/bloc/coordinator_bloc.dart';
@@ -49,15 +51,15 @@ class _VerificationCardState extends State<VerificationCard> {
     final mediaPaths = widget.task.proofs.expand((p) => p.mediaPaths).toList();
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      margin: EdgeInsets.only(bottom: 16.h),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
       elevation: 4,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (mediaPaths.isNotEmpty)
             SizedBox(
-              height: 200,
+              height: 200.h,
               child: Stack(
                 children: [
                   PageView.builder(
@@ -83,8 +85,8 @@ class _VerificationCardState extends State<VerificationCard> {
                           children: [
                             Positioned.fill(
                               child: ClipRRect(
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(12),
+                                borderRadius: BorderRadius.vertical(
+                                  top: Radius.circular(12.r),
                                 ),
                                 child: AspectRatio(
                                   aspectRatio: controller.value.aspectRatio,
@@ -96,7 +98,7 @@ class _VerificationCardState extends State<VerificationCard> {
                               child: Align(
                                 alignment: Alignment.center,
                                 child: IconButton(
-                                  iconSize: 50,
+                                  iconSize: 50.r,
                                   color: Colors.white70,
                                   icon: Icon(
                                     controller.value.isPlaying
@@ -117,54 +119,56 @@ class _VerificationCardState extends State<VerificationCard> {
                         );
                       } else {
                         return ClipRRect(
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(12),
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(12.r),
                           ),
-                          child: Image.file(File(media), fit: BoxFit.cover),
+                          child: media.startsWith('http')
+                              ? Image.network(ApiConfig.resolveMediaUrl(media), fit: BoxFit.cover)
+                              : Image.file(File(media), fit: BoxFit.cover),
                         );
                       }
                     },
                   ),
                   if (_currentPage > 0)
                     Positioned(
-                      left: 8,
+                      left: 8.w,
                       top: 0,
                       bottom: 0,
                       child: IgnorePointer(
                         child: Container(
-                          width: 40,
-                          height: 40,
+                          width: 40.w,
+                          height: 40.h,
                           alignment: Alignment.center,
                           decoration: const BoxDecoration(
                             color: Colors.black12,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.arrow_back_ios,
                             color: Colors.white70,
-                            size: 20,
+                            size: 20.r,
                           ),
                         ),
                       ),
                     ),
                   if (_currentPage < mediaPaths.length - 1)
                     Positioned(
-                      right: 8,
+                      right: 8.w,
                       top: 0,
                       bottom: 0,
                       child: IgnorePointer(
                         child: Container(
-                          width: 40,
-                          height: 40,
+                          width: 40.w,
+                          height: 40.h,
                           alignment: Alignment.center,
                           decoration: const BoxDecoration(
                             color: Colors.black12,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.arrow_forward_ios,
                             color: Colors.white70,
-                            size: 20,
+                            size: 20.r,
                           ),
                         ),
                       ),
@@ -173,22 +177,22 @@ class _VerificationCardState extends State<VerificationCard> {
               ),
             ),
           Padding(
-            padding: const EdgeInsets.all(12.0),
+            padding: EdgeInsets.all(12.0.r),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   widget.task.title,
-                  style: const TextStyle(
-                    fontSize: 18,
+                  style: TextStyle(
+                    fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: 6.h),
                 Text(widget.task.description),
-                const SizedBox(height: 6),
+                SizedBox(height: 6.h),
                 Text("Volunteers: ${widget.task.volunteer}"),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 ElevatedButton(
                   onPressed: () {
                     context.read<CoordinatorBloc>().add(

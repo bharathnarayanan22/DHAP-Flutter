@@ -50,7 +50,12 @@ dependencies:
   sqflite: ^2.4.2
   rxdart: ^0.28.0
   http: ^1.5.0
+  http_parser: ^4.1.2
+  mime: ^2.0.0
   flutter_svg: ^2.2.1
+  connectivity_plus: ^6.1.0
+  flutter_screenutil: ^5.9.3
+  fl_chart: ^0.69.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -74,6 +79,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
+    - google_fonts/
     - images/Task.png
     - images/c2.svg
     - images/r1.svg

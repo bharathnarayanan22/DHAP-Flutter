@@ -136,6 +136,7 @@ import 'package:dhap_flutter_project/features/volunteer/presentation/pages/my_ta
 import 'package:dhap_flutter_project/features/volunteer/presentation/pages/tasks_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const Color primaryColor = AppColors.primary;
 const Color accentColor = AppColors.accent;
@@ -158,45 +159,79 @@ class VolunteerDashboard extends StatelessWidget {
           if (state is CommonLoading) {
             return const Center(child: CircularProgressIndicator());
           } else if (state is FetchDataSuccess) {
-            final availableTasks = state.tasks
-                .where(
-                  (task) =>
-                      task.status == 'Pending' ||
-                      task.status == 'In Progress' &&
-                          task.volunteer > task.volunteersAccepted,
-                )
-                .length;
+            // Global "available to accept" count comes from the dashboard stats
+            // (no full task list is downloaded here anymore). Fall back to the
+            // locally-cached tasks only until the first stats load.
+            final stats = state.stats;
+            final availableTasks = stats != null
+                ? stats.tasks.pending + stats.tasks.inProgress
+                : state.tasks
+                    .where(
+                      (task) =>
+                          task.status == 'Pending' ||
+                          task.status == 'In Progress' &&
+                              task.volunteer > task.volunteersAccepted,
+                    )
+                    .length;
+            // The volunteer's own tasks are pulled scoped (?volunteerId=) by
+            // FetchDataEvent, so this filter works without loading every task.
+            // userDetails.taskIds is the in-memory copy and can be stale (e.g.
+            // after a task is completed), so also fold in the freshly-loaded
+            // user doc from state.users — otherwise a just-completed task never
+            // counts toward "Tasks Done".
+            final ownedTaskIds = <String>{...userDetails.taskIds};
+            var myUserId = userDetails.id;
+            for (final u in state.users) {
+              if (u.email == userDetails.email) {
+                ownedTaskIds.addAll(u.taskIds);
+                myUserId = u.id;
+                break;
+              }
+            }
+            // Match owned tasks the same way My Tasks does: by server-side
+            // assignment (kept on completion) OR by the user's taskIds. The
+            // local user doc's taskIds can lag behind (it didn't include the
+            // completed task), so assignedUserIds is the reliable signal.
             final userTasks = state.tasks
-                .where((task) => userDetails.taskIds.contains(task.id))
+                .where((task) =>
+                    task.assignedUserIds.contains(myUserId) ||
+                    ownedTaskIds.contains(task.id))
                 .toList();
 
-            debugPrint('userTasks: $userTasks');
             final completedTasks = userTasks
                 .where((task) => task.status == 'Completed')
                 .toList();
             final tasksDone = completedTasks.length;
 
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
+            return RefreshIndicator(
+              onRefresh: () async {
+                dashboardBloc.add(RefreshDataEvent());
+                await dashboardBloc.stream
+                    .firstWhere((s) => s is FetchDataSuccess || s is CommonFailure)
+                    .timeout(const Duration(seconds: 5), onTimeout: () => state);
+              },
+              child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.all(16.0.r),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.waving_hand, color: primaryColor, size: 24),
-                      const SizedBox(width: 8),
+                      Icon(Icons.waving_hand, color: primaryColor, size: 24.r),
+                      SizedBox(width: 8.w),
                       Text(
                         'Welcome, ${userDetails.name}!',
-                        style: const TextStyle(
-                          fontSize: 24,
+                        style: TextStyle(
+                          fontSize: 24.sp,
                           fontWeight: FontWeight.bold,
                           color: primaryColor,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20.h),
 
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -210,7 +245,7 @@ class VolunteerDashboard extends StatelessWidget {
                           color: accentColor,
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      SizedBox(width: 10.w),
                       Expanded(
                         child: MetricCard(
                           title: 'Tasks Completed',
@@ -222,27 +257,27 @@ class VolunteerDashboard extends StatelessWidget {
                     ],
                   ),
 
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20.h),
 
                   const Divider(color: Colors.grey),
 
-                  const SizedBox(height: 15),
+                  SizedBox(height: 15.h),
 
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.flash_on, color: primaryColor),
-                      SizedBox(width: 8),
+                      const Icon(Icons.flash_on, color: primaryColor),
+                      SizedBox(width: 8.w),
                       Text(
                         'Quick Actions',
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: 20.sp,
                           fontWeight: FontWeight.bold,
                           color: primaryColor,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16.h),
 
                   DashboardCard(
                     icon: Icons.search,
@@ -265,11 +300,11 @@ class VolunteerDashboard extends StatelessWidget {
                         userDetails.taskIds.clear();
                         userDetails.taskIds.addAll(res.taskIds);
                         debugPrint('=> user tasks: ${userDetails.taskIds.length}');
-                        dashboardBloc.add(FetchDataEvent());
+                        dashboardBloc.add(RefreshDataEvent());
                       }
                     },
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12.h),
                   DashboardCard(
                     icon: Icons.assignment_turned_in,
                     title: 'My Tasks',
@@ -286,9 +321,10 @@ class VolunteerDashboard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12.h),
                 ],
               ),
+            ),
             );
           } else if (state is CommonFailure) {
             return Center(child: Text("Error: ${state.error}"));

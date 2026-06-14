@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
-import 'package:dhap_flutter_project/data/db/sessiondb_helper.dart';
+import 'package:dhap_flutter_project/data/db/couchbase_core_helper.dart';
+import 'package:dhap_flutter_project/data/sync/sync_service.dart';
 import 'package:dhap_flutter_project/data/model/user_model.dart';
+import 'package:dhap_flutter_project/data/remote/auth_api_service.dart';
 import 'package:dhap_flutter_project/features/auth/presentation/pages/auth_page.dart';
 import 'package:dhap_flutter_project/features/common/bloc/common_bloc.dart';
 import 'package:dhap_flutter_project/features/common/bloc/common_event.dart';
@@ -13,6 +17,7 @@ import 'package:dhap_flutter_project/features/common/presentation/widgets/switch
 import 'package:dhap_flutter_project/features/common/presentation/widgets/volunteer_dashboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'notification_page.dart';
 
@@ -26,19 +31,51 @@ class DashboardPage extends StatefulWidget {
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
-class _DashboardPageState extends State<DashboardPage> {
+class _DashboardPageState extends State<DashboardPage>
+    with WidgetsBindingObserver {
   late User currentUser;
+  StreamSubscription<String>? _syncErrorSub;
+  // While logging out, ignore data-stream emissions so clearing the local DB
+  // can't re-push the dashboard and hijack navigation to the login page.
+  bool _loggingOut = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     currentUser = widget.userDetails;
+    // Queued offline writes that the server permanently rejects surface here
+    // as a non-blocking message.
+    _syncErrorSub = SyncService().onSyncError.listen((message) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: Colors.red),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _syncErrorSub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Re-pull from the server when the app returns to the foreground so data
+    // changed externally (e.g. another client, an admin tool) shows up.
+    if (state == AppLifecycleState.resumed && mounted) {
+      context.read<CommonBloc>().add(RefreshDataEvent());
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<CommonBloc, CommonState>(
       listener: (context, state) {
+        // Logout is in progress — don't let data churn re-push the dashboard.
+        if (_loggingOut) return;
         if (state is SwitchRoleSuccess) {
           ScaffoldMessenger.of(
             context,
@@ -46,12 +83,6 @@ class _DashboardPageState extends State<DashboardPage> {
           setState(() {
             currentUser = currentUser.copyWith(role: state.newRole);
           });
-        } else if (state is FetchDataSuccess) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => DashboardPage(userDetails: currentUser),
-            ),
-          );
         } else if (state is CommonFailure) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(state.error), backgroundColor: Colors.red),
@@ -61,8 +92,7 @@ class _DashboardPageState extends State<DashboardPage> {
       builder: (context, state) {
         final role = currentUser.role;
 
-        return SafeArea(
-          child: Scaffold(
+        return Scaffold(
             appBar: AppBar(
               title: Text("$role Dashboard"),
               foregroundColor: Colors.white,
@@ -82,22 +112,26 @@ class _DashboardPageState extends State<DashboardPage> {
                 children: [
                   InkWell(
                     onTap: () {
+                      // Reuse the already-loaded dashboard bloc so the profile's
+                      // Activity Summary shows counts instantly instead of
+                      // spinning up a fresh CommonBloc and re-fetching.
+                      final commonBloc = context.read<CommonBloc>();
                       Navigator.of(context).pop();
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (context) => BlocProvider(
-                            create: (context) => CommonBloc(),
+                          builder: (_) => BlocProvider.value(
+                            value: commonBloc,
                             child: ProfilePage(user: currentUser),
                           ),
                         ),
                       );
                     },
                     child: Container(
-                      padding: const EdgeInsets.only(
-                        top: 30,
-                        bottom: 30,
-                        left: 16,
-                        right: 16,
+                      padding: EdgeInsets.only(
+                        top: 30.h,
+                        bottom: 30.h,
+                        left: 16.w,
+                        right: 16.w,
                       ),
                       decoration: const BoxDecoration(
                         color: AppColors.primary,
@@ -105,18 +139,18 @@ class _DashboardPageState extends State<DashboardPage> {
                       child: Row(
                         children: [
                           CircleAvatar(
-                            radius: 30,
+                            radius: 30.r,
                             backgroundColor: Colors.grey[300],
                             child: Text(
                               (currentUser.name).isNotEmpty == true ? (currentUser.name).substring(0, 1).toUpperCase() : 'U',
-                              style: const TextStyle(
-                                fontSize: 30,
+                              style: TextStyle(
+                                fontSize: 30.sp,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.primary,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 16),
+                          SizedBox(width: 16.w),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,17 +158,17 @@ class _DashboardPageState extends State<DashboardPage> {
                               children: [
                                 Text(
                                   currentUser.name,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 18,
+                                    fontSize: 18.sp,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                                 Text(
                                   "Role: $role",
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 14,
+                                    fontSize: 14.sp,
                                   ),
                                 ),
                               ],
@@ -153,12 +187,12 @@ class _DashboardPageState extends State<DashboardPage> {
                           userDetails: currentUser,
                           onRefresh: () =>
                               context.read<CommonBloc>()
-                                ..add(FetchDataEvent()),
+                                ..add(RefreshDataEvent()),
                         ),
                       ],
                     ),
                   ),
-                  const Divider(height: 1),
+                  Divider(height: 1.h),
                   ListTile(
                     leading: const Icon(Icons.logout, color: Colors.red),
                     title: const Text(
@@ -166,11 +200,69 @@ class _DashboardPageState extends State<DashboardPage> {
                       style: TextStyle(color: Colors.red),
                     ),
                     onTap: () async {
-                      final sessionHelper = SessionDbHelper();
-                      await sessionHelper.clearSession();
+                      // Close the drawer first.
+                      Navigator.of(context).pop();
+
+                      // 1. Confirm.
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (dialogCtx) => AlertDialog(
+                          title: const Text('Log out?'),
+                          content: const Text(
+                            "You'll be signed out and local data on this "
+                            'device will be cleared.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () =>
+                                  Navigator.of(dialogCtx).pop(false),
+                              child: const Text('Cancel'),
+                            ),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.red,
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: () =>
+                                  Navigator.of(dialogCtx).pop(true),
+                              child: const Text('Log out'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirmed != true || !context.mounted) return;
+
+                      // 2. Block the UI with a please-wait loader while we
+                      //    clear. _loggingOut stops the data-stream listener
+                      //    from re-pushing the dashboard mid-logout.
+                      _loggingOut = true;
+                      showDialog(
+                        context: context,
+                        barrierDismissible: false,
+                        builder: (_) => PopScope(
+                          canPop: false,
+                          child: AlertDialog(
+                            content: Row(
+                              children: [
+                                const CircularProgressIndicator(),
+                                SizedBox(width: 20.w),
+                                const Expanded(child: Text('Please wait…')),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+
+                      // 3. Best-effort server logout + wipe the local DB
+                      //    (session + all cached data), even offline.
+                      await AuthApiService().logout();
+                      await CouchbaseCoreHelper().clearAllData();
+
+                      // 4. To the login page (also removes the loader dialog).
                       if (!context.mounted) return;
-                      Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(builder: (context) => const AuthPage()),
+                      Navigator.of(context, rootNavigator: true)
+                          .pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (_) => const AuthPage()),
                         (route) => false,
                       );
                     },
@@ -204,17 +296,17 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                   ),
 
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
 
-                if (!currentUser.isCoordinator)
+                if (currentUser.role != 'Coordinator' && !currentUser.isCoordinator)
                   Container(
-                    width: 125,
-                    height: 40,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
+                    width: 125.w,
+                    height: 40.h,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
                         colors: [AppColors.primary, AppColors.accent],
                       ),
-                      borderRadius: BorderRadius.all(Radius.circular(20)),
+                      borderRadius: BorderRadius.all(Radius.circular(20.r)),
                     ),
                     child: FloatingActionButton.extended(
                       heroTag: 'applyCoordinatorFab',
@@ -229,9 +321,9 @@ class _DashboardPageState extends State<DashboardPage> {
                             child: AlertDialog(
                               title: const Text('Apply for Coordinator Role'),
                               content: currentUser.isSubmitted == true
-                                  ? const Text(
+                                  ? Text(
                                 'Your application has already been submitted and is under review.',
-                                style: TextStyle(fontSize: 16),
+                                style: TextStyle(fontSize: 16.sp),
                               )
                                   : TextField(
                                 controller: msgController,
@@ -291,7 +383,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
             body: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1000),
+                constraints: BoxConstraints(maxWidth: 1000.w),
                 child: switch (role) {
                   'Coordinator' => CoordinatorDashboard(
                     userDetails: currentUser,
@@ -304,12 +396,12 @@ class _DashboardPageState extends State<DashboardPage> {
                       children: [
                         Text(
                           'Welcome, ${currentUser.name}!',
-                          style: const TextStyle(
-                            fontSize: 24,
+                          style: TextStyle(
+                            fontSize: 24.sp,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        SizedBox(height: 10.h),
                         Text('Email: ${currentUser.email}'),
                         Text('Role: $role'),
                       ],
@@ -318,8 +410,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 },
               ),
             ),
-          ),
-        );
+          );
       },
     );
   }

@@ -20,10 +20,17 @@ class CoordinatorLoading extends CoordinatorState {}
 class CoordinatorSuccess extends CoordinatorState {
   final String message;
   final List<Task> tasks;
-  const CoordinatorSuccess({required this.message, required this.tasks});
+  final bool hasMore;
+  final bool isLoadingMore;
+  const CoordinatorSuccess({
+    required this.message,
+    required this.tasks,
+    this.hasMore = false,
+    this.isLoadingMore = false,
+  });
 
   @override
-  List<Object?> get props => [message, tasks];
+  List<Object?> get props => [message, tasks, hasMore, isLoadingMore];
 }
 
 class CoordinatorFailure extends CoordinatorState {
@@ -38,10 +45,17 @@ class CoordinatorFailure extends CoordinatorState {
 class UserSuccess extends CoordinatorState {
   final String message;
   final List<User> users;
-  const UserSuccess({required this.message, required this.users});
+  final bool hasMore;
+  final bool isLoadingMore;
+  const UserSuccess({
+    required this.message,
+    required this.users,
+    this.hasMore = false,
+    this.isLoadingMore = false,
+  });
 
   @override
-  List<Object?> get props => [message, users];
+  List<Object?> get props => [message, users, hasMore, isLoadingMore];
 }
 
 class UserFailure extends CoordinatorState {
@@ -62,7 +76,17 @@ class RequestFailure extends CoordinatorState {
 class ResourceSuccess extends CoordinatorState {
   final String message;
   final List<ResourceModel> resources;
-  const ResourceSuccess({required this.message, required this.resources});
+  final bool hasMore;
+  final bool isLoadingMore;
+  const ResourceSuccess({
+    required this.message,
+    required this.resources,
+    this.hasMore = false,
+    this.isLoadingMore = false,
+  });
+
+  @override
+  List<Object?> get props => [message, resources, hasMore, isLoadingMore];
 }
 
 class ResourceFailure extends CoordinatorState {

@@ -1,3 +1,4 @@
+import 'package:dhap_flutter_project/core/util/json_mappers.dart';
 import 'package:uuid/uuid.dart';
 
 const uuid = Uuid();
@@ -38,6 +39,35 @@ class User {
   }) : id = id ?? uuid.v4(),
      taskIds = taskIds ?? [],
      resourceIds = resourceIds ?? [];
+
+  /// Maps the backend `UserResponse` onto the local representation. The
+  /// server never returns `password`/`taskIds`/`resourceIds` — those are
+  /// local-only; callers preserve them from the cached user when upserting.
+  factory User.fromJson(Map<String, dynamic> json) => User(
+        id: (json['id'] ?? '') as String,
+        name: (json['name'] ?? '') as String,
+        email: (json['email'] ?? '') as String,
+        password: '',
+        mobile: (json['mobile'] ?? '') as String,
+        addressLine: (json['addressLine'] ?? '') as String,
+        city: (json['city'] ?? '') as String,
+        country: (json['country'] ?? '') as String,
+        pincode: (json['pincode'] ?? '') as String,
+        role: roleFromApi((json['role'] ?? '') as String),
+        inTask: (json['inTask'] ?? false) as bool,
+        isCoordinator: (json['isCoordinator'] ?? false) as bool,
+        isSubmitted: (json['isSubmitted'] ?? false) as bool,
+      );
+
+  /// Body for `PATCH /users/{id}` — partial profile update.
+  Map<String, dynamic> toPatchJson() => {
+        'name': name,
+        'mobile': mobile,
+        'addressLine': addressLine,
+        'city': city,
+        'country': country,
+        'pincode': pincode,
+      };
 
   User copyWith({
     String? id,

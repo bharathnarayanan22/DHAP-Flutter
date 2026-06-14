@@ -8,6 +8,7 @@ import 'package:dhap_flutter_project/features/coordinator/presentation/widgets/r
 import 'package:dhap_flutter_project/features/coordinator/presentation/widgets/responses_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const Color primaryColor = AppColors.primary;
 const Color accentColor = AppColors.accent;
@@ -70,8 +71,11 @@ class _ResourceResponsesPageState extends State<ResourceResponsesPage> {
     Request request,
     List<ResponseModel> allResponses,
   ) {
+    // Link responses to their request via the response's own requestId — the
+    // canonical link. responses_list_screen uses the same key, so both screens
+    // agree even if the request.responseIds array write was skipped/failed.
     final requestResponses = allResponses
-        .where((response) => request.responseIds.contains(response.id))
+        .where((response) => response.requestId == request.id)
         .toList();
 
     Navigator.of(context).push(
@@ -90,12 +94,12 @@ class _ResourceResponsesPageState extends State<ResourceResponsesPage> {
     return Scaffold(
       backgroundColor: Colors.grey[200],
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.question_answer_rounded, color: Colors.white, size: 24),
-            SizedBox(width: 8),
-            Text("Responses", style: TextStyle(fontWeight: FontWeight.bold)),
+            Icon(Icons.question_answer_rounded, color: Colors.white, size: 24.r),
+            SizedBox(width: 8.w),
+            const Text("Responses", style: TextStyle(fontWeight: FontWeight.bold)),
           ],
         ),
         backgroundColor: primaryColor,
@@ -115,11 +119,11 @@ class _ResourceResponsesPageState extends State<ResourceResponsesPage> {
 
             return Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1000),
+                constraints: BoxConstraints(maxWidth: 1000.w),
                 child: Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.all(16.0),
+                      padding: EdgeInsets.all(16.0.r),
                       child: Row(
                         children: [
                           Expanded(
@@ -132,14 +136,14 @@ class _ResourceResponsesPageState extends State<ResourceResponsesPage> {
                                   color: primaryColor,
                                 ),
                                 border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(10.r),
                                   borderSide: BorderSide.none,
                                 ),
                                 filled: true,
                                 fillColor: Colors.white,
-                                contentPadding: const EdgeInsets.symmetric(
+                                contentPadding: EdgeInsets.symmetric(
                                   vertical: 0,
-                                  horizontal: 10,
+                                  horizontal: 10.w,
                                 ),
                               ),
                             ),
@@ -188,8 +192,12 @@ class _ResourceResponsesPageState extends State<ResourceResponsesPage> {
                               itemCount: filteredRequests.length,
                               itemBuilder: (context, index) {
                                 final request = filteredRequests[index];
+                                final responseCount = allResponses
+                                    .where((r) => r.requestId == request.id)
+                                    .length;
                                 return RequestCard(
                                   request: request,
+                                  responseCount: responseCount,
                                   onResponseTap: (requestId) =>
                                       _handleResponseTap(
                                         context,

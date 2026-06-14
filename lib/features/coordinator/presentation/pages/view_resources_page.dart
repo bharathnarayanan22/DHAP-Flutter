@@ -6,6 +6,7 @@ import 'package:dhap_flutter_project/features/coordinator/bloc/coordinator_state
 import 'package:dhap_flutter_project/features/coordinator/presentation/widgets/resource_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const Color primaryColor = AppColors.primary;
 const Color accentColor = AppColors.accent;
@@ -19,6 +20,7 @@ class ViewResourcesPage extends StatefulWidget {
 
 class _ViewResourcesPageState extends State<ViewResourcesPage> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   @override
   void initState() {
     super.initState();
@@ -26,17 +28,29 @@ class _ViewResourcesPageState extends State<ViewResourcesPage> {
       context.read<CoordinatorBloc>().add(FetchResourcesEvent());
     });
     _searchController.addListener(_onSearchChanged);
+    _scrollController.addListener(_onScroll);
   }
 
   @override
   void dispose() {
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     super.dispose();
   }
 
   void _onSearchChanged() {
     setState(() {});
+  }
+
+  // Near the bottom → ask for the next page. The bloc ignores the event when
+  // it's already loading or there are no more pages.
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 300) {
+      context.read<CoordinatorBloc>().add(LoadMoreResourcesEvent());
+    }
   }
 
   List<ResourceModel> _filterResources(List<ResourceModel> resource) {
@@ -54,12 +68,12 @@ class _ViewResourcesPageState extends State<ViewResourcesPage> {
     return Scaffold(
       backgroundColor: Colors.grey[200],
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.food_bank_rounded, color: Colors.white, size: 24),
-            SizedBox(width: 8),
-            Text(
+            Icon(Icons.food_bank_rounded, color: Colors.white, size: 24.r),
+            SizedBox(width: 8.w),
+            const Text(
               "View Resources",
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
@@ -78,7 +92,7 @@ class _ViewResourcesPageState extends State<ViewResourcesPage> {
             return Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: EdgeInsets.all(16.0.r),
 
                     child: TextField(
                       controller: _searchController,
@@ -86,13 +100,13 @@ class _ViewResourcesPageState extends State<ViewResourcesPage> {
                         hintText: 'Search by Resource Name...',
                         prefixIcon: const Icon(Icons.search, color: primaryColor),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(10.r),
                           borderSide: const BorderSide(color: primaryColor, width: 2),
                         ),
                         filled: true,
                         fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(
-                            vertical: 0, horizontal: 10),
+                        contentPadding: EdgeInsets.symmetric(
+                            vertical: 0, horizontal: 10.w),
                       ),
                     ),
                   ),
@@ -103,13 +117,21 @@ class _ViewResourcesPageState extends State<ViewResourcesPage> {
                       _searchController.text.isEmpty
                           ? 'No resources available.'
                           : 'No resources found for "${_searchController.text}"',
-                      style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                      style: TextStyle(fontSize: 16.sp, color: Colors.grey[600]),
                     ),
                   )
                       : ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 16, left: 16, right: 16),
-                    itemCount: filteredResources.length,
+                    controller: _scrollController,
+                    padding: EdgeInsets.only(bottom: 16.h, left: 16.w, right: 16.w),
+                    itemCount:
+                        filteredResources.length + (state.isLoadingMore ? 1 : 0),
                     itemBuilder: (context, index) {
+                      if (index >= filteredResources.length) {
+                        return Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16.h),
+                          child: const Center(child: CircularProgressIndicator()),
+                        );
+                      }
                       final resource = filteredResources[index];
                       return ResourceCard(resource: resource);
                     },

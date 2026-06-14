@@ -2,6 +2,7 @@ import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'package:dhap_flutter_project/data/model/user_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:dhap_flutter_project/features/volunteer/bloc/volunteer_bloc.dart';
@@ -39,12 +40,12 @@ class AvailTaskCard extends StatelessWidget {
     IconData? icon,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6.0),
+      padding: EdgeInsets.only(bottom: 6.0.h),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (icon != null) Icon(icon, size: 16, color: primaryColor),
-          if (icon != null) const SizedBox(width: 8),
+          if (icon != null) Icon(icon, size: 16.r, color: primaryColor),
+          if (icon != null) SizedBox(width: 8.w),
           Flexible(
             child: Text.rich(
               TextSpan(
@@ -58,9 +59,9 @@ class AvailTaskCard extends StatelessWidget {
                   ),
                   TextSpan(
                     text: value,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: primaryColor,
-                      fontSize: 14,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -80,9 +81,9 @@ class AvailTaskCard extends StatelessWidget {
     final stillNeeded = task.volunteer - task.volunteersAccepted;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      margin: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(
             color: primaryColor.withAlpha((0.2 * 255).round()),
@@ -94,15 +95,15 @@ class AvailTaskCard extends StatelessWidget {
       ),
       child: Card(
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: const BoxDecoration(
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+              decoration: BoxDecoration(
                 color: primaryColor,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(12.r)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -110,15 +111,15 @@ class AvailTaskCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       task.title,
-                      style: const TextStyle(
-                        fontSize: 20,
+                      style: TextStyle(
+                        fontSize: 20.sp,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  SizedBox(width: 16.w),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: accentColor,
@@ -126,11 +127,11 @@ class AvailTaskCard extends StatelessWidget {
                       foregroundColor: Colors.white,
                       //disabledForegroundColor: Colors.black,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(8.r),
                       ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16.w,
+                        vertical: 10.h,
                       ),
                     ),
                     onPressed: user.inTask
@@ -142,7 +143,7 @@ class AvailTaskCard extends StatelessWidget {
                       );
                       onTaskAccepted?.call();
                     },
-                    icon: const Icon(Icons.check_circle_outline, size: 20),
+                    icon: Icon(Icons.check_circle_outline, size: 20.r),
                     label: const Text(
                       "Accept",
                       style: TextStyle(fontWeight: FontWeight.bold),
@@ -153,25 +154,25 @@ class AvailTaskCard extends StatelessWidget {
             ),
 
             Container(
-              padding: const EdgeInsets.all(16),
-              decoration: const BoxDecoration(
+              padding: EdgeInsets.all(16.r),
+              decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(12),
+                  bottom: Radius.circular(12.r),
                 ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 10.0),
+                    padding: EdgeInsets.only(bottom: 10.0.h),
                     child: Text(
                       task.description,
                       style: const TextStyle(color: primaryColor),
                     ),
                   ),
                   const Divider(color: Colors.grey, height: 10, thickness: 1),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12.h),
 
                   _buildDetailRow(
                     label: "Volunteers Needed",
@@ -190,7 +191,7 @@ class AvailTaskCard extends StatelessWidget {
                   ),
                   const Divider(color: Colors.grey, height: 10, thickness: 1),
 
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12.h),
 
                   _buildDetailRow(
                     label: "From",
@@ -203,7 +204,7 @@ class AvailTaskCard extends StatelessWidget {
                     icon: Icons.arrow_downward,
                   ),
 
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16.h),
 
                   Align(
                     alignment: Alignment.centerRight,
@@ -212,7 +213,7 @@ class AvailTaskCard extends StatelessWidget {
                         foregroundColor: Colors.white,
                         backgroundColor: primaryColor,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(8.r),
                           side: const BorderSide(color: Colors.white38),
                         ),
                       ),
@@ -221,9 +222,9 @@ class AvailTaskCard extends StatelessWidget {
                         task.startLocation,
                         task.endLocation,
                       ),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.map,
-                        size: 20,
+                        size: 20.r,
                         color: Colors.white,
                       ),
                       label: const Text(

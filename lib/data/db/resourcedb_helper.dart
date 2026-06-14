@@ -7,13 +7,7 @@ import 'package:latlong2/latlong.dart';
 class ResourcedbHelper {
   final _core = CouchbaseCoreHelper();
 
-  Future<String> addResource(ResourceModel resource) async {
-    final db = await _core.database;
-    final collection = await db.defaultCollection;
-
-    final doc = MutableDocument.withId(
-      resource.id,
-      {
+  Map<String, dynamic> _resourceToDoc(ResourceModel resource) => {
         'type': 'resource',
         'id': resource.id,
         'resource': resource.resource,
@@ -21,13 +15,57 @@ class ResourcedbHelper {
         'address': resource.address,
         'DonorName': resource.donorName,
         'ResourceType': resource.resourceType,
-        'location': '${resource.location.latitude},${resource.location.longitude}',
-      },
-    );
+        'location':
+            '${resource.location.latitude},${resource.location.longitude}',
+        'donorId': resource.donorId,
+        'pendingSync': resource.pendingSync,
+      };
+
+  Future<String> addResource(ResourceModel resource) async {
+    final db = await _core.database;
+    final collection = await db.defaultCollection;
+
+    final doc = MutableDocument.withId(resource.id, _resourceToDoc(resource));
 
     await collection.saveDocument(doc);
-    debugPrint("Task saved in Couchbase: ${resource.resource}");
+    debugPrint("Resource saved in Couchbase: ${resource.resource}");
     return resource.id;
+  }
+
+  /// Bulk upsert inside a single batch so the live watch streams (the
+  /// dashboard's combineLatest and any list watcher) are notified ONCE at the
+  /// end instead of once per document. Saving server pulls one at a time
+  /// triggered an emit/re-parse storm that froze the UI for the whole load —
+  /// same problem [CouchbaseCoreHelper.clearAllData] solves on logout.
+  Future<void> addResources(List<ResourceModel> resources) async {
+    if (resources.isEmpty) return;
+    final db = await _core.database;
+    final collection = await db.defaultCollection;
+
+    await db.inBatch(() async {
+      for (final resource in resources) {
+        await collection.saveDocument(
+          MutableDocument.withId(resource.id, _resourceToDoc(resource)),
+        );
+      }
+    });
+    debugPrint("${resources.length} resources saved in Couchbase (batched)");
+  }
+
+  /// Batched counterpart to [deleteResource] — collapses the reconcile sweep's
+  /// per-doc deletes into one watch notification.
+  Future<void> deleteResources(List<String> ids) async {
+    if (ids.isEmpty) return;
+    final db = await _core.database;
+    final collection = await db.defaultCollection;
+
+    await db.inBatch(() async {
+      for (final id in ids) {
+        final doc = await collection.document(id);
+        if (doc != null) await collection.deleteDocument(doc);
+      }
+    });
+    debugPrint("${ids.length} resources deleted in Couchbase (batched)");
   }
 
   Future<List<ResourceModel>> getAllResources() async {
@@ -73,6 +111,8 @@ class ResourcedbHelper {
           donorName: data.string('DonorName') ?? '',
           resourceType: data.string('ResourceType') ?? '',
           location: LatLng(lat, lng),
+          donorId: data.string('donorId') ?? '',
+          pendingSync: data.boolean('pendingSync'),
         ),
       );
     }
@@ -120,6 +160,8 @@ class ResourcedbHelper {
           donorName: data.string('DonorName') ?? '',
           resourceType: data.string('ResourceType') ?? '',
           location: LatLng(lat, lng),
+          donorId: data.string('donorId') ?? '',
+          pendingSync: data.boolean('pendingSync'),
         ));
       }
     

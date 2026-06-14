@@ -1,6 +1,7 @@
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'package:dhap_flutter_project/data/model/resource_model.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 
@@ -40,9 +41,9 @@ class ResourceCard extends StatelessWidget {
           _openMap(resource.location.latitude, resource.location.longitude);
         },
         child: Container(
-            margin: const EdgeInsets.symmetric(vertical: 8.0),
+            margin: EdgeInsets.symmetric(vertical: 8.0.h),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12.r),
               boxShadow: [
                 BoxShadow(
                   color: primaryColor.withAlpha((0.25 * 255).round()),
@@ -54,7 +55,7 @@ class ResourceCard extends StatelessWidget {
             ),
             child: Card(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(12.r),
                 ),
                 elevation: 0,
 
@@ -62,10 +63,10 @@ class ResourceCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: const BoxDecoration(
+                          padding: EdgeInsets.all(16.r),
+                          decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+                            borderRadius: BorderRadius.vertical(top: Radius.circular(12.r)),
                           ),
                           child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -73,9 +74,9 @@ class ResourceCard extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     resource.resource,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: primaryColor,
-                                      fontSize: 18,
+                                      fontSize: 18.sp,
                                       fontWeight: FontWeight.bold,
                                     ),
                                     overflow: TextOverflow.ellipsis,
@@ -83,9 +84,9 @@ class ResourceCard extends StatelessWidget {
                                 ),
                                 Text(
                                   'Qty: ${resource.quantity}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: primaryColor,
-                                    fontSize: 18,
+                                    fontSize: 18.sp,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -94,10 +95,10 @@ class ResourceCard extends StatelessWidget {
                       ),
 
                       Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: const BoxDecoration(
+                          padding: EdgeInsets.all(16.r),
+                          decoration: BoxDecoration(
                             color: primaryColor,
-                            borderRadius: BorderRadius.vertical(bottom: Radius.circular(12)),
+                            borderRadius: BorderRadius.vertical(bottom: Radius.circular(12.r)),
                           ),
                           child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,7 +111,7 @@ class ResourceCard extends StatelessWidget {
                                   labelColor: Colors.white,
                                   valueColor: Colors.white70,
                                 ),
-                                const SizedBox(height: 8),
+                                SizedBox(height: 8.h),
 
                                 InfoRow(
                                   icon: Icons.location_on,
@@ -157,13 +158,13 @@ class InfoRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: iconColor),
-        const SizedBox(width: 8),
+        Icon(icon, size: 18.r, color: iconColor),
+        SizedBox(width: 8.w),
         Text(
           '$label:',
           style: TextStyle(fontWeight: FontWeight.bold, color: labelColor),
         ),
-        const SizedBox(width: 4),
+        SizedBox(width: 4.w),
         Expanded(
           child: Text(
             value,

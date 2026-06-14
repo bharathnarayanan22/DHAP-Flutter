@@ -1,25 +1,31 @@
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 /// Spacing, icon-size and corner-radius tokens.
 ///
 /// Consolidates the many hardcoded paddings, `SizedBox` gaps, `Icon(size:)`
 /// values and `BorderRadius.circular(...)` literals scattered across the UI.
+///
+/// Values are scaled with `flutter_screenutil`'s `.r` (min-ratio) so spacing,
+/// icons and radii shrink/grow proportionally with the device. They are
+/// therefore exposed as getters (not `const`).
 abstract final class AppSpacing {
   const AppSpacing._();
 
-  // Spacing scale (logical pixels).
-  static const double xs = 4;
-  static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 16;
-  static const double xl = 24;
-  static const double xxl = 32;
+  // Spacing scale (logical pixels at the 375x812 design baseline).
+  static double get xs => 4.r;
+  static double get sm => 8.r;
+  static double get md => 12.r;
+  static double get lg => 16.r;
+  static double get xl => 24.r;
+  static double get xxl => 32.r;
 
   // Icon sizes.
-  static const double iconSm = 16;
-  static const double iconMd = 20;
-  static const double iconLg = 24;
+  static double get iconSm => 16.r;
+  static double get iconMd => 20.r;
+  static double get iconLg => 24.r;
 
   // Corner radii.
-  static const double radiusSm = 8;
-  static const double radiusMd = 12;
-  static const double radiusLg = 16;
+  static double get radiusSm => 8.r;
+  static double get radiusMd => 12.r;
+  static double get radiusLg => 16.r;
 }

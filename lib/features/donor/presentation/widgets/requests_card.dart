@@ -4,6 +4,7 @@ import 'package:dhap_flutter_project/features/donor/bloc/donor_bloc.dart';
 import 'package:dhap_flutter_project/features/donor/bloc/donor_event.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
@@ -88,7 +89,7 @@ class RequestsCard extends StatelessWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
           title: const Text('Response: ', style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold)),
           content: SingleChildScrollView(
             child: Form(
@@ -112,7 +113,7 @@ class RequestsCard extends StatelessWidget {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16.h),
                   TextFormField(
                     controller: quantityController,
                     decoration: const InputDecoration(
@@ -128,16 +129,16 @@ class RequestsCard extends StatelessWidget {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24.h),
 
                   ValueListenableBuilder<DonorLocationData?>(
                     valueListenable: locationDataNotifier,
                     builder: (context, locationData, child) {
                       return Container(
-                        padding: const EdgeInsets.all(12),
+                        padding: EdgeInsets.all(12.r),
                         decoration: BoxDecoration(
                           color: locationData != null ? primaryColor.withAlpha((0.05 * 255).round()) : Colors.red.withAlpha((0.05 * 255).round()),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(8.r),
                           border: Border.all(
                             color: locationData != null ? primaryColor : Colors.red,
                             width: 1,
@@ -155,18 +156,18 @@ class RequestsCard extends StatelessWidget {
                                   color: locationData == null ? Colors.red : primaryColor
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            SizedBox(height: 4.h),
                             Text(
                               locationData?.address ?? 'Click the button below to retrieve your current location.',
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: 14.sp,
                                 color: locationData == null ? Colors.black54 : Colors.black,
                                 fontStyle: locationData == null ? FontStyle.italic : FontStyle.normal,
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 12),
+                            SizedBox(height: 12.h),
 
                             ValueListenableBuilder<bool>(
                               valueListenable: isLocatingNotifier,
@@ -180,13 +181,13 @@ class RequestsCard extends StatelessWidget {
                                       isLocatingNotifier.value = false;
                                     },
                                     icon: isLocating
-                                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(Colors.white)))
-                                        : const Icon(Icons.my_location, size: 18),
+                                        ? SizedBox(width: 16.w, height: 16.h, child: const CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(Colors.white)))
+                                        : Icon(Icons.my_location, size: 18.r),
                                     label: Text(isLocating ? 'Getting Location...' : 'Get My Location'),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: primaryColor,
                                       foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
                                     ),
                                   ),
                                 );
@@ -223,7 +224,7 @@ class RequestsCard extends StatelessWidget {
                           requestId: request.id,
                           message: messageController.text,
                           quantityProvided: int.parse(quantityController.text),
-                          address: "Address",
+                          address: locationData.address,
                           location: locationData.location,
                           user: user,
                           userEmail: email,
@@ -245,9 +246,9 @@ class RequestsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      margin: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(
             color: primaryColor.withAlpha((0.2 * 255).round()),
@@ -259,17 +260,17 @@ class RequestsCard extends StatelessWidget {
       ),
       child: Card(
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(16.r),
               decoration: BoxDecoration(
                 color: primaryColor,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(16),
-                  topRight: Radius.circular(16),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(16.r),
+                  topRight: Radius.circular(16.r),
                 ),
                 border: Border.all(color: Colors.grey.shade300),
               ),
@@ -282,8 +283,8 @@ class RequestsCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           request.resource,
-                          style: const TextStyle(
-                            fontSize: 19,
+                          style: TextStyle(
+                            fontSize: 19.sp,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
                           ),
@@ -291,32 +292,32 @@ class RequestsCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8.w),
                       ActionChip(
-                        avatar: const Padding(
-                          padding: EdgeInsets.only(right: 0.0),
-                          child: Icon(
+                        avatar: Padding(
+                          padding: EdgeInsets.only(right: 0.0.w),
+                          child: const Icon(
                             Icons.location_on,
                             color: primaryColor,
                           ),
                         ),
 
-                        label: const Text(
+                        label: Text(
                           'View Location',
                           style: TextStyle(
                             color: primaryColor,
                             fontWeight: FontWeight.bold,
-                            fontSize: 12,
+                            fontSize: 12.sp,
                           ),
                         ),
                         backgroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(8.r),
                           side: BorderSide.none,
                         ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 0,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 4.w,
+                          vertical: 0.h,
                         ),
                         onPressed: () {
                           _openMap(
@@ -327,18 +328,20 @@ class RequestsCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12.h),
                   Row(
                     children: [
-                      const Icon(Icons.location_on, color: Colors.white, size: 20),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Address: ${request.address}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
+                      Icon(Icons.location_on, color: Colors.white, size: 20.r),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Text(
+                          'Address: ${request.address}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.sp,
+                          ),
                         ),
                       ),
                     ],
@@ -347,19 +350,19 @@ class RequestsCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(16.r),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Description:',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       color: primaryColor,
-                      fontSize: 14,
+                      fontSize: 14.sp,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4.h),
                   Text(
                     request.description,
                     maxLines: 2,
@@ -367,8 +370,8 @@ class RequestsCard extends StatelessWidget {
                     style: const TextStyle(color: Colors.black87),
                   ),
 
-                  const Divider(
-                    height: 30,
+                  Divider(
+                    height: 30.h,
                     color: Colors.black12,
                     thickness: 2,
                   ),
@@ -378,13 +381,13 @@ class RequestsCard extends StatelessWidget {
                     children: [
                       ElevatedButton.icon(
                         onPressed: () => _showRespondDialog(context),
-                        icon: const Icon(Icons.edit, size: 18),
+                        icon: Icon(Icons.edit, size: 18.r),
                         label: const Text('Respond'),
                         style: ElevatedButton.styleFrom(
                           foregroundColor: Colors.white,
                           backgroundColor: primaryColor,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(8.r),
                           ),
                           elevation: 0,
                         ),

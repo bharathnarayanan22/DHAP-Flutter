@@ -1,182 +1,152 @@
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
+import 'package:dhap_flutter_project/core/theme/app_spacing.dart';
+import 'package:dhap_flutter_project/core/theme/app_text_styles.dart';
+import 'package:dhap_flutter_project/features/common/presentation/widgets/chart_card.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'dart:math';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-const Color primaryColor = AppColors.primary;
-const Color accentColor = AppColors.accent;
-const Color successColor = AppColors.success;
-const Color warningColor = AppColors.warning;
-const Color infoColor = AppColors.neutral;
-const Color secondaryAccentColor = AppColors.accent;
-
-class PieChartPainter extends CustomPainter {
-  final List<Map<String, dynamic>> data;
-  final double total;
-
-  PieChartPainter({required this.data, required this.total});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    Offset center = Offset(size.width / 2, size.height / 2);
-    double radius = min(size.width / 2, size.height / 2);
-    double currentAngle = -pi / 2;
-
-    for (var item in data) {
-      final value = item['value'] as double;
-      final color = item['color'] as Color;
-      final sweepAngle = (value / total) * 2 * pi;
-
-      final paint = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = radius * 0.4;
-
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        currentAngle,
-        sweepAngle,
-        false,
-        paint,
-      );
-
-      currentAngle += sweepAngle;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
-}
-
-
-class TaskStatusPieChart extends StatelessWidget {
+/// Donut chart of task status distribution. Data is a list of
+/// `{label, value, color}` maps (built by the coordinator dashboard); the
+/// signature is unchanged so the call site needs no edits.
+class TaskStatusPieChart extends StatefulWidget {
   final List<Map<String, dynamic>> data;
 
   const TaskStatusPieChart({super.key, required this.data});
 
+  @override
+  State<TaskStatusPieChart> createState() => _TaskStatusPieChartState();
+}
 
-  double get total => data.fold(0, (sum, item) => sum + item['value']);
+class _TaskStatusPieChartState extends State<TaskStatusPieChart> {
+  int _touchedIndex = -1;
+
+  double get _total =>
+      widget.data.fold(0.0, (sum, item) => sum + (item['value'] as num));
 
   @override
   Widget build(BuildContext context) {
-    final chartTotal = total;
+    final total = _total;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          const BoxShadow(
-            color: Colors.grey,
-            spreadRadius: 2,
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16.0),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(12),
-                topRight: Radius.circular(12),
-              ),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.pie_chart, color: primaryColor, size: 24),
-                SizedBox(width: 8),
-                Text(
-                    'Task Distribution',
-                    style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: primaryColor
-                    )
-                ),
-              ],
-            ),
-          ),
-
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 25.0, vertical: 10.0),
-            decoration: const BoxDecoration(
-              color: primaryColor,
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(12),
-                bottomRight: Radius.circular(12),
-              ),
-            ),
-            child: SizedBox(
-              height: 200,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    return ChartCard(
+      icon: Icons.pie_chart_rounded,
+      title: 'Task Distribution',
+      child: SizedBox(
+        height: 200.h,
+        child: Row(
+          children: [
+            Expanded(
+              flex: 5,
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  Expanded(
-                    child: Center(
-                      child: CustomPaint(
-                        size: const Size(100, 100),
-                        painter: PieChartPainter(data: data, total: chartTotal),
-                        child: Center(
-                          child: Text(
-                            '${chartTotal.toInt()}',
-                            style: const TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white
-                            ),
-                          ),
-                        ),
+                  PieChart(
+                    PieChartData(
+                      sectionsSpace: 2,
+                      centerSpaceRadius: 42.r,
+                      startDegreeOffset: -90,
+                      pieTouchData: PieTouchData(
+                        touchCallback: (event, response) {
+                          setState(() {
+                            if (!event.isInterestedForInteractions ||
+                                response?.touchedSection == null) {
+                              _touchedIndex = -1;
+                              return;
+                            }
+                            _touchedIndex =
+                                response!.touchedSection!.touchedSectionIndex;
+                          });
+                        },
                       ),
+                      sections: _sections(total),
                     ),
+                    duration: const Duration(milliseconds: 600),
+                    curve: Curves.easeOutCubic,
                   ),
-
-                  const SizedBox(width: 10,),
-
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.only(left: 10),
-                      physics: const NeverScrollableScrollPhysics(),
-                      children: data.map((item) {
-                        final percentage = (item['value'] / chartTotal * 100).toStringAsFixed(0);
-                        return Padding(
-                          padding: const EdgeInsets.all(1.0),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 10,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: item['color'] as Color,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  '${item['label']} ($percentage%)',
-                                  style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.white
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                    ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${total.toInt()}',
+                        style: AppTextStyles.screenTitle
+                            .copyWith(color: Colors.white),
+                      ),
+                      Text(
+                        'Total',
+                        style: AppTextStyles.caption
+                            .copyWith(color: Colors.white70),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-          ),
-        ],
+            SizedBox(width: AppSpacing.md),
+            Expanded(flex: 4, child: _legend(total)),
+          ],
+        ),
       ),
+    );
+  }
+
+  List<PieChartSectionData> _sections(double total) {
+    return List.generate(widget.data.length, (i) {
+      final item = widget.data[i];
+      final value = (item['value'] as num).toDouble();
+      final color = AppColors
+          .chartPalette[i % AppColors.chartPalette.length];
+      final isTouched = i == _touchedIndex;
+      final pct = total > 0 ? (value / total * 100) : 0.0;
+
+      return PieChartSectionData(
+        color: color,
+        value: value <= 0 ? 0.0001 : value, // keep a sliver visible at 0
+        title: pct >= 8 ? '${pct.toStringAsFixed(0)}%' : '',
+        radius: (isTouched ? 30 : 24).r,
+        titleStyle: TextStyle(
+          fontSize: 11.sp,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      );
+    });
+  }
+
+  Widget _legend(double total) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: List.generate(widget.data.length, (i) {
+        final item = widget.data[i];
+        final value = (item['value'] as num);
+        final pct =
+            total > 0 ? (value / total * 100).toStringAsFixed(0) : '0';
+        final color =
+            AppColors.chartPalette[i % AppColors.chartPalette.length];
+        return Padding(
+          padding: EdgeInsets.symmetric(vertical: 3.h),
+          child: Row(
+            children: [
+              Container(
+                width: 10.r,
+                height: 10.r,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(3.r),
+                ),
+              ),
+              SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  '${item['label']}  ($pct%)',
+                  style: AppTextStyles.caption.copyWith(color: Colors.white),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
     );
   }
 }

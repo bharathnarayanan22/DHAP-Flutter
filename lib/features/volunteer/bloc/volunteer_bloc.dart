@@ -1,4 +1,5 @@
-import 'package:dhap_flutter_project/data/model/task_model.dart';
+import 'package:dhap_flutter_project/data/db/sessiondb_helper.dart';
+import 'package:dhap_flutter_project/data/remote/api_exception.dart';
 import 'package:dhap_flutter_project/data/repository/task_repository.dart';
 import 'package:dhap_flutter_project/data/repository/user_repository.dart';
 import 'package:dhap_flutter_project/features/volunteer/bloc/volunteer_event.dart';
@@ -15,11 +16,14 @@ class VolunteerBloc extends Bloc<VolunteerEvent, VolunteerState> {
     on<FetchPendingTasksEvent>((event, emit) async {
       emit(VolunteerLoading());
       try {
+        // Refresh from the server (best-effort), then read the local cache.
+        await _taskRepository.fetchTasks(status: 'Pending');
+        await _taskRepository.fetchTasks(status: 'In Progress');
         final tasks = await _taskRepository.getAllTasks();
         final pendingTasks = tasks
             .where(
               (task) =>
-                  task.status == 'Pending' || task.status == 'In Progress' && task.volunteer > task.volunteersAccepted,
+                  (task.status == 'Pending' || task.status == 'In Progress') && task.volunteer > task.volunteersAccepted,
             )
             .toList();
         emit(
@@ -36,15 +40,38 @@ class VolunteerBloc extends Bloc<VolunteerEvent, VolunteerState> {
     on<FetchMyTasksEvent>((event, emit) async {
       emit(VolunteerLoading());
       try {
+        // "My tasks" come from the server (task.assignedUserIds contains my
+        // server user id); event.taskIds remains as an offline fallback for
+        // tasks accepted before the API integration.
+        final session = SessionDbHelper();
+        final userId = await session.getUserId();
+        if (userId != null && userId.isNotEmpty) {
+          await _taskRepository.fetchTasks(volunteerId: userId);
+        }
+
+        // Match owned tasks by id from BOTH the passed-in list and the freshly
+        // cached user doc. On completion the server clears the volunteer's
+        // assignment (so assignedUserIds no longer contains them) and the
+        // passed-in event.taskIds can be stale — without the cached user's
+        // retained taskIds, the just-completed task drops out of the list.
+        final email = await session.getUserEmail();
+        final cachedUser =
+            email.isNotEmpty ? await _userRepository.getUserByEmail(email) : null;
+        final ownedTaskIds = <String>{
+          ...event.taskIds,
+          if (cachedUser != null) ...cachedUser.taskIds,
+        };
+
         final tasks = await _taskRepository.getAllTasks();
-        debugPrint("All tasks: $tasks");
-        debugPrint("Task ID: ${event.taskIds}");
         final myTasks = tasks
             .where(
-              (task) => event.taskIds.contains(task.id),
+              (task) =>
+                  (userId != null && task.assignedUserIds.contains(userId)) ||
+                  ownedTaskIds.contains(task.id),
             )
             .toList();
-        debugPrint("My tasks: $myTasks");
+        debugPrint(
+            "My tasks: ${myTasks.map((t) => '${t.id}:${t.status}').toList()}");
         emit(
           VolunteerSuccess(
             message: 'Tasks fetched successfully',
@@ -58,32 +85,18 @@ class VolunteerBloc extends Bloc<VolunteerEvent, VolunteerState> {
 
     on<SubmitProofEvent>((event, emit) async {
       try {
-        final tasks = await _taskRepository.getAllTasks();
-
-        debugPrint("Files: ${event.files}");
-
-        final taskIndex = tasks.indexWhere((t) => t.id == event.taskId);
-        if (taskIndex == -1) throw Exception("Task not found");
-
-        final task = tasks[taskIndex];
-
-        final newProof = Proof(
-          message: event.message,
-          mediaPaths: event.files,
+        await _taskRepository.submitProof(
+          event.taskId,
+          event.message,
+          event.files,
         );
-
-        task.proofs = [...task.proofs, newProof];
-
-        task.status = "In Verification";
-
-        await _taskRepository.updateTask(task);
-
-        debugPrint("task: ${newProof.mediaPaths}");
 
         emit(SubmissionSuccess(
           message: "Proof submitted successfully",
-          tasks: tasks,
+          tasks: await _taskRepository.getAllTasks(),
         ));
+      } on ApiException catch (e) {
+        emit(VolunteerFailure(error: e.message));
       } catch (e) {
         emit(VolunteerFailure(error: e.toString()));
       }
@@ -92,14 +105,25 @@ class VolunteerBloc extends Bloc<VolunteerEvent, VolunteerState> {
     on<AcceptTaskEvent>((event, emit) async {
       try {
         emit(VolunteerLoading());
-        await _userRepository.acceptTask(event.taskId, event.userEmail);
-        final updatedUser = await _userRepository.getUserByEmail(event.userEmail);
+        // Server-side accept (identity from JWT); 409 = full/already accepted.
+        final acceptedTask = await _taskRepository.acceptTask(event.taskId);
+
+        // Mirror the assignment onto the cached local user so existing UI
+        // (taskIds / inTask) keeps working.
+        var updatedUser = await _userRepository.getUserByEmail(event.userEmail);
+        if (updatedUser != null) {
+          updatedUser = updatedUser.copyWith(
+            taskIds: {...updatedUser.taskIds, acceptedTask.id}.toList(),
+            inTask: true,
+          );
+          await _userRepository.addUser(updatedUser);
+        }
         debugPrint('=> UpdatedUser: ${updatedUser?.taskIds ?? 'null'} ');
 
         final allTasks = await _taskRepository.getAllTasks();
         final myUpdatedTasks = allTasks
             .where(
-              (task) => task.status == 'Pending' || task.status == 'In Progress' && task.volunteer > task.volunteersAccepted,
+              (task) => (task.status == 'Pending' || task.status == 'In Progress') && task.volunteer > task.volunteersAccepted,
         )
             .toList();
 
@@ -115,6 +139,8 @@ class VolunteerBloc extends Bloc<VolunteerEvent, VolunteerState> {
               tasks: myUpdatedTasks,
             )
         );
+      } on ApiException catch (e) {
+        emit(VolunteerFailure(error: e.message));
       } catch (e) {
         emit(VolunteerFailure(error: e.toString()));
       }

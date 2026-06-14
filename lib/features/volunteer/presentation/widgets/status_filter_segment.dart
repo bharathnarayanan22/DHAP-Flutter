@@ -1,5 +1,6 @@
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const Color primaryColor = AppColors.primary;
 const Color accentColor = AppColors.accent;
@@ -23,22 +24,19 @@ class _StatusFilterSegmentState extends State<StatusFilterSegment> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final segmentWidth = constraints.maxWidth / statuses.length;
-
-      return SegmentedButton<String>(
+    // Let each segment size to its label and allow horizontal scrolling so the
+    // four labels (incl. "In Verification") never overflow on narrow screens.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SegmentedButton<String>(
+        showSelectedIcon: false,
         segments: statuses
             .map(
               (status) => ButtonSegment<String>(
             value: status,
-            label: SizedBox(
-              width: segmentWidth,
-              child: Center(
-                child: Text(
-                  status,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
+            label: Text(
+              status,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         )
@@ -66,12 +64,12 @@ class _StatusFilterSegmentState extends State<StatusFilterSegment> {
           ),
           shape: WidgetStateProperty.all(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(20.r),
               side: const BorderSide(color: primaryColor, width: 1.5),
             ),
           ),
         ),
-      );
-    });
+      ),
+    );
   }
 }

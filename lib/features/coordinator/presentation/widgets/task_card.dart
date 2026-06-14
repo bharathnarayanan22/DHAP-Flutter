@@ -1,6 +1,7 @@
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'package:dhap_flutter_project/data/model/task_model.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const Color primaryColor = AppColors.primary;
 const Color accentColor = AppColors.accent;
@@ -51,19 +52,19 @@ class TaskCard extends StatelessWidget {
     final isFullyStaffed = volunteersAccepted >= volunteersNeeded;
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
       elevation: 6,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(16.r),
             decoration: BoxDecoration(
                 color: primaryColor,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(16),
-                  topRight: Radius.circular(16),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(16.r),
+                  topRight: Radius.circular(16.r),
                 ),
                 border: Border.all(color: Colors.grey.shade300)
             ),
@@ -76,8 +77,8 @@ class TaskCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         task.title,
-                        style: const TextStyle(
-                          fontSize: 19,
+                        style: TextStyle(
+                          fontSize: 19.sp,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
                         ),
@@ -85,31 +86,31 @@ class TaskCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8.w),
                     Chip(
                       label: Text(
                         task.status.toUpperCase(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
-                          fontSize: 10,
+                          fontSize: 10.sp,
                         ),
                       ),
                       backgroundColor: getStatusColor(task.status),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(8.r),
                         side: BorderSide.none,
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+                      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
 
                 Row(
                   children: [
-                    const Icon(Icons.people_alt, color: Colors.white, size: 20),
-                    const SizedBox(width: 8),
+                    Icon(Icons.people_alt, color: Colors.white, size: 20.r),
+                    SizedBox(width: 8.w),
                     const Text(
                       'Volunteers: ',
                       style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
@@ -123,26 +124,34 @@ class TaskCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: 4.h),
                 Row(
                   children: [
-                    const Icon(Icons.pin_drop, color: Colors.white, size: 20),
-                    const SizedBox(width: 8),
-                    Text(
-                      //'Start Location: Lat ${task.startLocation.latitude.toStringAsFixed(3)}, Lng ${task.startLocation.longitude.toStringAsFixed(3)}',
-                      'Start Location: ${task.startAddress} ',
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                    Icon(Icons.pin_drop, color: Colors.white, size: 20.r),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Text(
+                        //'Start Location: Lat ${task.startLocation.latitude.toStringAsFixed(3)}, Lng ${task.startLocation.longitude.toStringAsFixed(3)}',
+                        'Start Location: ${task.startAddress} ',
+                        style: TextStyle(color: Colors.white, fontSize: 13.sp),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: 4.h),
                 Row(
                   children: [
-                    const Icon(Icons.delivery_dining, color: Colors.white, size: 20),
-                    const SizedBox(width: 8),
-                    Text(
-                      'End Location: ${task.endAddress}',
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                    Icon(Icons.delivery_dining, color: Colors.white, size: 20.r),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Text(
+                        'End Location: ${task.endAddress}',
+                        style: TextStyle(color: Colors.white, fontSize: 13.sp),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ),
@@ -151,15 +160,15 @@ class TaskCard extends StatelessWidget {
           ),
 
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(16.r),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Description:',
-                  style: TextStyle(fontWeight: FontWeight.bold, color: primaryColor, fontSize: 14),
+                  style: TextStyle(fontWeight: FontWeight.bold, color: primaryColor, fontSize: 14.sp),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: 4.h),
                 Text(
                   task.description,
                   maxLines: 2,
@@ -167,34 +176,34 @@ class TaskCard extends StatelessWidget {
                   style: const TextStyle(color: Colors.black87),
                 ),
 
-                const Divider(height: 30, color: Colors.black12),
+                Divider(height: 30.h, color: Colors.black12),
 
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     ElevatedButton.icon(
                       onPressed: onEdit,
-                      icon: const Icon(Icons.edit, size: 18),
+                      icon: Icon(Icons.edit, size: 18.r),
                       label: const Text('Edit'),
                       style: ElevatedButton.styleFrom(
                         foregroundColor: Colors.white,
                         backgroundColor: Colors.deepOrangeAccent,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(8.r),
                         ),
                         elevation: 0,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    SizedBox(width: 12.w),
 
                     ElevatedButton.icon(
                       onPressed: onDelete,
-                      icon: const Icon(Icons.delete_forever, size: 18),
+                      icon: Icon(Icons.delete_forever, size: 18.r),
                       label: const Text('Delete'),
                       style: ElevatedButton.styleFrom(
                         foregroundColor: Colors.white,
                         backgroundColor: dangerColor,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
                         elevation: 4,
                       ),
                     ),

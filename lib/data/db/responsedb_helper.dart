@@ -19,6 +19,9 @@ class ResponsedbHelper {
       'message': response.message,
       'quantityProvided': response.quantityProvided,
       'taskAssigned': response.taskAssigned,
+      // address was historically dropped here while every read expected it.
+      'address': response.address,
+      'responderId': response.responderId,
       'location':
           '${response.location.latitude},${response.location.longitude}',
     });
@@ -28,6 +31,17 @@ class ResponsedbHelper {
       "Response saved in Couchbase: ${response.id}, RequestId: ${response.requestId}",
     );
     return response.id;
+  }
+
+  Future<void> deleteResponse(String id) async {
+    final db = await _core.database;
+    final collection = await db.defaultCollection;
+
+    final doc = await collection.document(id);
+    if (doc != null) {
+      await collection.deleteDocument(doc);
+      debugPrint("Response deleted: $id");
+    }
   }
 
   Future<List<ResponseModel>> getAllResponses() async {
@@ -56,6 +70,7 @@ class ResponsedbHelper {
           ResponseModel(
             id: data.string('id'),
             requestId: data.string('requestId') ?? " ",
+            responderId: data.string('responderId') ?? '',
             responderName: data.string('responderName') ?? '',
             message: data.string('message') ?? '',
             quantityProvided: data.integer('quantityProvided'),
@@ -98,6 +113,7 @@ class ResponsedbHelper {
         responses.add(ResponseModel(
           id: data.string('id'),
           requestId: data.string('requestId') ?? '',
+          responderId: data.string('responderId') ?? '',
           responderName: data.string('responderName') ?? '',
           message: data.string('message') ?? '',
           quantityProvided: data.integer('quantityProvided'),
@@ -149,6 +165,7 @@ class ResponsedbHelper {
         ResponseModel(
           id: dict.string('id') ?? '',
           requestId: dict.string('requestId') ?? '',
+          responderId: dict.string('responderId') ?? '',
           responderName: dict.string('responderName') ?? '',
           message: dict.string('message') ?? '',
           quantityProvided: dict.integer('quantityProvided'),

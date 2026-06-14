@@ -1,3 +1,4 @@
+import 'package:dhap_flutter_project/data/model/dashboard_stats.dart';
 import 'package:dhap_flutter_project/data/model/request_model.dart';
 import 'package:dhap_flutter_project/data/model/resource_model.dart';
 import 'package:dhap_flutter_project/data/model/response_model.dart';
@@ -9,7 +10,7 @@ abstract class CommonState extends Equatable {
   const CommonState();
 
   @override
-  List<Object> get props => [];
+  List<Object?> get props => [];
 }
 
 class CommonInitial extends CommonState {}
@@ -45,6 +46,11 @@ class FetchDataSuccess extends CommonState {
   final List<ResourceModel> resources;
   final List<Request> requests;
   final List<ResponseModel> responses;
+
+  /// Aggregated counts from `GET /dashboard/stats` (cached offline). Null until
+  /// the first stats load — widgets fall back to counting the lists above.
+  final DashboardStats? stats;
+
   const FetchDataSuccess({
     required this.message,
     required this.users,
@@ -52,7 +58,12 @@ class FetchDataSuccess extends CommonState {
     required this.resources,
     required this.requests,
     required this.responses,
+    this.stats,
   });
+
+  @override
+  List<Object?> get props =>
+      [message, users, tasks, resources, requests, responses, stats];
 }
 
 class BecomeCoSuccess extends CommonState {

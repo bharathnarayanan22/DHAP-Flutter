@@ -69,6 +69,14 @@ class FetchUsersEvent extends CoordinatorEvent {}
 
 class FetchResourcesEvent extends CoordinatorEvent {}
 
+// Infinite-scroll "load next page" events for the coordinator list screens.
+// The matching Fetch*Event resets to page 0.
+class LoadMoreTasksEvent extends CoordinatorEvent {}
+
+class LoadMoreResourcesEvent extends CoordinatorEvent {}
+
+class LoadMoreUsersEvent extends CoordinatorEvent {}
+
 // class FetchRequestsEvent extends CoordinatorEvent {}
 //
 // class FetchResponsesEvent extends CoordinatorEvent {}

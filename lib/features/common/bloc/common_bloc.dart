@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dhap_flutter_project/data/db/couchbase_core_helper.dart';
 import 'package:dhap_flutter_project/data/db/sessiondb_helper.dart';
+import 'package:dhap_flutter_project/data/remote/auth_api_service.dart';
 import 'package:dhap_flutter_project/data/model/request_model.dart';
 import 'package:dhap_flutter_project/data/model/resource_model.dart';
 import 'package:dhap_flutter_project/data/model/response_model.dart';
 import 'package:dhap_flutter_project/data/model/task_model.dart';
 import 'package:dhap_flutter_project/data/model/user_model.dart';
+import 'package:dhap_flutter_project/data/model/dashboard_stats.dart';
 import 'package:dhap_flutter_project/data/repository/application_repository.dart';
+import 'package:dhap_flutter_project/data/repository/dashboard_repository.dart';
 import 'package:dhap_flutter_project/data/repository/task_repository.dart';
 import 'package:dhap_flutter_project/data/repository/user_repository.dart';
 import 'package:dhap_flutter_project/features/common/bloc/common_event.dart';
@@ -27,8 +31,13 @@ final ResourceRepository _resourceRepository = ResourceRepository();
 final RequestRepository _requestRepository = RequestRepository();
 final ResponseRepository _responseRepository = ResponseRepository();
 final ApplicationRepository _applicationRepository = ApplicationRepository();
+final DashboardRepository _dashboardRepository = DashboardRepository();
 
 class CommonBloc extends Bloc<CommonEvent, CommonState> {
+  /// Last-known dashboard counts (from `/dashboard/stats`, cached offline).
+  /// Carried into every FetchDataSuccess so the live watch keeps showing them.
+  DashboardStats? _stats;
+
   CommonBloc() : super(CommonInitial()) {
     on<FetchUserData>((event, emit) async {
       emit(CommonLoading());
@@ -44,17 +53,30 @@ class CommonBloc extends Bloc<CommonEvent, CommonState> {
 
     on<LogoutSubmitted>((event, emit) async {
       emit(CommonLoading());
-      await Future.delayed(const Duration(seconds: 1));
-      final sessionHelper = SessionDbHelper();
-      await sessionHelper.clearSession();
+      // Best-effort server-side logout (stateless backend) — the local
+      // session is cleared regardless, even offline.
+      await AuthApiService().logout();
+      // Wipe the local DB (session + all cached data) so the next account
+      // starts clean and never sees the previous user's data.
+      await CouchbaseCoreHelper().clearAllData();
       emit(const LogoutSuccess(message: "Logout successful"));
     });
 
     on<SwitchRoleSubmitted>((event, emit) async {
       emit(CommonLoading());
-      await Future.delayed(const Duration(seconds: 1));
-      await _userRepository.updateUserRole(event.email, event.newRole);
-      emit(SwitchRoleSuccess(message: "Switch role successful", newRole: event.newRole));
+      try {
+        // PATCH /users/{id}/role (online-only), then mirrored locally.
+        await _userRepository.updateUserRole(event.email, event.newRole);
+        // Keep the persisted active view in sync so the switched role survives
+        // a restart (main.dart restores the dashboard from the session role).
+        // updateRole touches only the role field, preserving auth tokens.
+        await SessionDbHelper().updateRole(event.newRole);
+        emit(SwitchRoleSuccess(message: "Switch role successful", newRole: event.newRole));
+      } on ApiException catch (e) {
+        emit(CommonFailure(error: e.message));
+      } catch (e) {
+        emit(CommonFailure(error: e.toString()));
+      }
     });
 
     // on<FetchDataEvent>((event, emit) async {
@@ -84,6 +106,20 @@ class CommonBloc extends Bloc<CommonEvent, CommonState> {
       emit(CommonLoading());
 
       try {
+        // The dashboard only needs the aggregated counts — fetch those, NOT the
+        // full task/resource/user lists (those are loaded lazily, 25 at a time,
+        // on their own list pages). Only the current user's OWN tasks are
+        // pulled (small) so the volunteer dashboard's "my tasks"/"done" stay
+        // accurate; everything else reads from whatever is already cached.
+        _stats = await _dashboardRepository.fetchStats();
+        final userId = await SessionDbHelper().getUserId();
+        if (userId != null && userId.isNotEmpty) {
+          await _taskRepository.fetchTasks(volunteerId: userId);
+          // Pull the user's own donations so the donor dashboard can count
+          // resources by donorId (the server has no user.resourceIds field).
+          await _resourceRepository.fetchResources(donorId: userId);
+        }
+
         final users = await _userRepository.getAllUsers();
         final tasks = await _taskRepository.getAllTasks();
         final resources = await _resourceRepository.getAllResources();
@@ -97,6 +133,7 @@ class CommonBloc extends Bloc<CommonEvent, CommonState> {
           resources: resources,
           requests: requests,
           responses: responses,
+          stats: _stats,
         ));
 
         final combinedStream = Rx.combineLatest5<
@@ -119,6 +156,7 @@ class CommonBloc extends Bloc<CommonEvent, CommonState> {
               resources: resources,
               requests: requests,
               responses: responses,
+              stats: _stats,
             );
           },
         );
@@ -131,18 +169,46 @@ class CommonBloc extends Bloc<CommonEvent, CommonState> {
       }
     });
 
+    // On-demand re-pull from the server. Deliberately does NOT emit
+    // CommonLoading or start another watch stream — the live watch created by
+    // FetchDataEvent already pushes the refreshed rows to the UI once the
+    // fetches upsert them into Couchbase.
+    on<RefreshDataEvent>((event, emit) async {
+      // Same lightweight refresh as the initial load: stats + the current
+      // user's own tasks only — not the full lists.
+      _stats = await _dashboardRepository.fetchStats();
+      final userId = await SessionDbHelper().getUserId();
+      if (userId != null && userId.isNotEmpty) {
+        await _taskRepository.fetchTasks(volunteerId: userId);
+        await _resourceRepository.fetchResources(donorId: userId);
+      }
 
+      // Emit a fresh snapshot so the dashboard reflects refreshed stats even if
+      // no Couchbase change fired the live watch (e.g. only counts changed).
+      emit(FetchDataSuccess(
+        message: "Refresh",
+        users: await _userRepository.getAllUsers(),
+        tasks: await _taskRepository.getAllTasks(),
+        resources: await _resourceRepository.getAllResources(),
+        requests: await _requestRepository.getAllRequests(),
+        responses: await _responseRepository.getAllResponses(),
+        stats: _stats,
+      ));
+    });
 
     on<BecomeCoSubmitted>((event, emit) async {
       emit(CommonLoading());
-      await Future.delayed(const Duration(seconds: 1));
 
       try {
         debugPrint('=> Bloc: email: ${event.email}, message: ${event.message}');
+        // Safe write: server when online (409 = already submitted), outbox
+        // offline. The server also flips isSubmitted; mirror locally.
         await _applicationRepository.addApplication(event.email, event.message);
         await _userRepository.updateUserSubmissionStatus(event.email, true);
 
         emit(const BecomeCoSuccess(message: "Application submitted successfully"));
+      } on ApiException catch (e) {
+        emit(CommonFailure(error: e.message));
       } catch (e, st) {
         debugPrint('Error submitting coordinator application: $e');
         debugPrintStack(stackTrace: st);
@@ -204,7 +270,7 @@ class CommonBloc extends Bloc<CommonEvent, CommonState> {
           emit(const CommonFailure(error: 'All fields are required'));
           return;
         } else {
-          _requestRepository.addRequest(request);
+          await _requestRepository.addRequest(request);
           debugPrint('Request created successfully');
           emit(
             const RequestSuccess(
@@ -212,6 +278,8 @@ class CommonBloc extends Bloc<CommonEvent, CommonState> {
             ),
           );
         }
+      } on ApiException catch (e) {
+        emit(CommonFailure(error: e.message));
       } catch (e) {
         emit(CommonFailure(error: e.toString()));
       }

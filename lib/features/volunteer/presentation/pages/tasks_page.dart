@@ -6,6 +6,7 @@ import 'package:dhap_flutter_project/features/volunteer/bloc/volunteer_state.dar
 import 'package:dhap_flutter_project/features/volunteer/presentation/widgets/avail_task_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const Color primaryColor = AppColors.primary;
 const Color accentColor = AppColors.accent;
@@ -51,12 +52,12 @@ class _TasksPageState extends State<TasksPage> {
       child: Scaffold(
         backgroundColor: Colors.grey[200],
         appBar: AppBar(
-          title: const Row(
+          title: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.task_alt, color: Colors.white, size: 24),
-              SizedBox(width: 8),
-              Text("Available Tasks", style: TextStyle(fontWeight: FontWeight.bold)),
+              Icon(Icons.task_alt, color: Colors.white, size: 24.r),
+              SizedBox(width: 8.w),
+              const Text("Available Tasks", style: TextStyle(fontWeight: FontWeight.bold)),
             ],
           ),
           backgroundColor: primaryColor,
@@ -89,7 +90,7 @@ class _TasksPageState extends State<TasksPage> {
                 }
                 return Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1000),
+                    constraints: BoxConstraints(maxWidth: 1000.w),
                     child: Center(
                       child: ListView.builder(
                         itemCount: tasks.length,

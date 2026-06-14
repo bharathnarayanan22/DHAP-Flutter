@@ -21,7 +21,9 @@ class RequestdbHelper {
       'address': request.address,
       'location': '${request.location.latitude},${request.location.longitude}',
       'status': request.status,
+      'quantityPledged': request.quantityPledged,
       'responseIds': request.responseIds,
+      'pendingSync': request.pendingSync,
     });
 
     debugPrint("Request document: $doc");
@@ -65,9 +67,11 @@ class RequestdbHelper {
               double.tryParse(geoParts[1]) ?? 0.0,
             ),
             status: data.string('status') ?? '',
+            quantityPledged: data.integer('quantityPledged'),
             responseIds: List<String>.from(
               data.array('responseIds')?.toList() ?? [],
             ),
+            pendingSync: data.boolean('pendingSync'),
           ),
         );
       }
@@ -110,9 +114,11 @@ class RequestdbHelper {
                 double.tryParse(geoParts[1]) ?? 0.0,
               ),
               status: data.string('status') ?? '',
+              quantityPledged: data.integer('quantityPledged'),
               responseIds: List<String>.from(
                 data.array('responseIds')?.toList() ?? [],
               ),
+              pendingSync: data.boolean('pendingSync'),
             ),
           );
         }
@@ -121,6 +127,17 @@ class RequestdbHelper {
     }
   }
 
+
+  Future<void> deleteRequest(String id) async {
+    final db = await _core.database;
+    final collection = await db.defaultCollection;
+
+    final doc = await collection.document(id);
+    if (doc != null) {
+      await collection.deleteDocument(doc);
+      debugPrint("Request deleted: $id");
+    }
+  }
 
   Future<void> addResponseId(String requestId, String responseId) async {
     final db = await _core.database;

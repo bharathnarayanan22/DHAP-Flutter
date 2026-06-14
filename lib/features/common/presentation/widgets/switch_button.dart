@@ -1,5 +1,6 @@
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:dhap_flutter_project/data/model/user_model.dart';
 
 class SwitchButton extends StatelessWidget {
@@ -15,13 +16,13 @@ class SwitchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 125,
-      height: 40,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
+      width: 125.w,
+      height: 40.h,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
           colors: [AppColors.primary, AppColors.accent],
         ),
-        borderRadius: BorderRadius.all(Radius.circular(20)),
+        borderRadius: BorderRadius.all(Radius.circular(20.r)),
       ),
       child: FloatingActionButton.extended(
         heroTag: 'switchRoleFab',

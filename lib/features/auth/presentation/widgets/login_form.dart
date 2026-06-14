@@ -1,9 +1,11 @@
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
+import 'package:dhap_flutter_project/data/db/sessiondb_helper.dart';
 import 'package:dhap_flutter_project/features/auth/presentation/widgets/custom_text_field.dart';
 import 'package:dhap_flutter_project/features/common/bloc/common_bloc.dart';
 import 'package:dhap_flutter_project/features/common/presentation/pages/dashboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../bloc/auth_bloc.dart';
 import '../../bloc/auth_event.dart';
@@ -54,7 +56,7 @@ class _LoginFormState extends State<LoginForm> {
             keyboardType: TextInputType.emailAddress,
           ),
 
-          const SizedBox(height: 16),
+          SizedBox(height: 16.h),
           CustomTextField(
             controller: _passwordController,
             labelText: "Password",
@@ -62,7 +64,7 @@ class _LoginFormState extends State<LoginForm> {
             validator: _validatePassword,
             obscureText: true,
           ),
-          const SizedBox(height: 24),
+          SizedBox(height: 24.h),
           BlocConsumer<AuthBloc, AuthState>(
             // listener: (context, state) {
             //   if (state is AuthSuccess) {
@@ -100,81 +102,66 @@ class _LoginFormState extends State<LoginForm> {
             listener: (context, state) async {
               if (state is AuthSuccess) {
                 final user = state.user;
-                debugPrint("user Role: ${user.isCoordinator}");
-                if (user.isCoordinator) {
+                debugPrint("user Role: ${user.role} isCoordinator: ${user.isCoordinator}");
+                // A coordinator is identified by their role (the authoritative
+                // server field); isCoordinator is a client-side flag the server
+                // doesn't always return, so don't gate the chooser on it alone.
+                if (user.isCoordinator || user.role == 'Coordinator') {
                   final selectedRole = await showDialog<String>(
                     context: context,
                     barrierDismissible: false,
                     builder: (context) => AlertDialog(
                       title: const Text('Choose Dashboard'),
-                      content: const Text('Select which dashboard you want to access:'),
-                      actions: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            Expanded(
-                              child: ElevatedButton(
-                                onPressed: () => Navigator.of(context).pop('Coordinator'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primary,
-                                ),
-                                child: const Text(
-                                  'Coordinator',
-                                  style: TextStyle(color: Colors.white),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: ElevatedButton(
-                                onPressed: () => Navigator.of(context).pop('Employee'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primary,
-                                ),
-                                child: const Text(
-                                  'Participant',
-                                  style: TextStyle(color: Colors.white),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text('Select which dashboard you want to access:'),
+                          SizedBox(height: 16.h),
+                          for (final role
+                              in const ['Coordinator', 'Volunteer', 'Donor'])
+                            Padding(
+                              padding: EdgeInsets.only(bottom: 8.h),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  onPressed: () => Navigator.of(context).pop(role),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.primary,
+                                  ),
+                                  child: Text(
+                                    role,
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
                                 ),
                               ),
                             ),
-                          ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   );
 
                   if (!context.mounted) return;
-                  if (selectedRole == 'Coordinator') {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => BlocProvider.value(
-                          value: context.read<CommonBloc>(),
-                          child: DashboardPage(userDetails: user.copyWith(role: 'Coordinator')),
+                  // Coordinators choose which dashboard to enter. A dismissed
+                  // dialog falls back to the Coordinator view.
+                  final activeRole = (selectedRole == 'Volunteer' ||
+                          selectedRole == 'Donor')
+                      ? selectedRole!
+                      : 'Coordinator';
+                  // Persist the chosen view so it survives a restart, without
+                  // clobbering the auth tokens stored in the session.
+                  await SessionDbHelper().updateRole(activeRole);
+                  if (!context.mounted) return;
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => BlocProvider.value(
+                        value: context.read<CommonBloc>(),
+                        child: DashboardPage(
+                          userDetails: user.copyWith(role: activeRole),
                         ),
                       ),
-                    );
-                  } else if (selectedRole == 'Employee' && user.role == 'Coordinator') {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => BlocProvider.value(
-                          value: context.read<CommonBloc>(),
-                          child: DashboardPage(userDetails: user.copyWith(role:'Volunteer')),
-                        ),
-                      ),
-                    );
-                  } else {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => BlocProvider.value(
-                          value: context.read<CommonBloc>(),
-                          child: DashboardPage(userDetails: user),
-                        ),
-                      ),
-                    );
-                  }
+                    ),
+                  );
                 } else {
                   Navigator.pushReplacement(
                     context,
@@ -217,7 +204,7 @@ class _LoginFormState extends State<LoginForm> {
                   // minimumSize: const Size(double.infinity, 10),
                   backgroundColor: AppColors.primary,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(12.r),
                   ),
                   elevation:2,
                 ),
@@ -227,24 +214,24 @@ class _LoginFormState extends State<LoginForm> {
                     gradient: const LinearGradient(
                       colors: [AppColors.primary, AppColors.accent],
                     ),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(12.r),
                   ),
-                  padding: const EdgeInsets.all(14),
+                  padding: EdgeInsets.all(14.r),
                   alignment: Alignment.center,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.login,
                         color: Colors.white,
-                        size: 20,
+                        size: 20.r,
                       ),
-                      const SizedBox(width: 7,),
+                      SizedBox(width: 7.w,),
                       Text(
                         "Login",
                         style: GoogleFonts.poppins(
-                          fontSize: 16,
+                          fontSize: 16.sp,
                           fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),

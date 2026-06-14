@@ -7,6 +7,7 @@ import 'package:dhap_flutter_project/features/coordinator/bloc/coordinator_event
 import 'package:dhap_flutter_project/features/coordinator/bloc/coordinator_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const Color primaryColor = AppColors.primary;
 const List<String> statusFilters = [
@@ -26,6 +27,7 @@ class ViewHelpersPage extends StatefulWidget {
 class _ViewHelpersPageState extends State<ViewHelpersPage> {
   String _selectedRole = 'All';
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -34,17 +36,29 @@ class _ViewHelpersPageState extends State<ViewHelpersPage> {
       context.read<CoordinatorBloc>().add(FetchUsersEvent());
     });
     _searchController.addListener(_onSearchChanged);
+    _scrollController.addListener(_onScroll);
   }
 
   @override
   void dispose() {
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     super.dispose();
   }
 
   void _onSearchChanged() {
     setState(() {});
+  }
+
+  // Near the bottom → request the next page (bloc guards against duplicate /
+  // exhausted loads). Note: the role/search filters apply only to loaded pages.
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 300) {
+      context.read<CoordinatorBloc>().add(LoadMoreUsersEvent());
+    }
   }
 
   List<User> _filterUsers(List<User> users) {
@@ -65,12 +79,12 @@ class _ViewHelpersPageState extends State<ViewHelpersPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.people, color: Colors.white, size: 24),
-            SizedBox(width: 8),
-            Text(
+            Icon(Icons.people, color: Colors.white, size: 24.r),
+            SizedBox(width: 8.w),
+            const Text(
               "Helpers",
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
@@ -94,7 +108,7 @@ class _ViewHelpersPageState extends State<ViewHelpersPage> {
             return Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: EdgeInsets.all(16.0.r),
                   child: Column(
                     children: [
                       Row(
@@ -107,7 +121,7 @@ class _ViewHelpersPageState extends State<ViewHelpersPage> {
                               color: Colors.blueAccent,
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          SizedBox(width: 10.w),
                           Expanded(
                             child: MetricCard(
                               title: 'Donors',
@@ -118,9 +132,9 @@ class _ViewHelpersPageState extends State<ViewHelpersPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16.h),
                       const Divider(),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16.h),
                       Row(
                         children: [
                           Expanded(
@@ -130,22 +144,22 @@ class _ViewHelpersPageState extends State<ViewHelpersPage> {
                                 hintText: 'Search by name...',
                                 prefixIcon: const Icon(Icons.search, color: primaryColor),
                                 border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(10.r),
                                   borderSide: BorderSide.none,
                                 ),
                                 filled: true,
                                 fillColor: Colors.white,
-                                contentPadding: const EdgeInsets.symmetric(
-                                    vertical: 0, horizontal: 10),
+                                contentPadding: EdgeInsets.symmetric(
+                                    vertical: 0, horizontal: 10.w),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          SizedBox(width: 12.w),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            padding: EdgeInsets.symmetric(horizontal: 12.w),
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(10.r),
                               //border: Border.all(color: primaryColor, width: 2),
                             ),
                             child: DropdownButtonHideUnderline(
@@ -176,9 +190,17 @@ class _ViewHelpersPageState extends State<ViewHelpersPage> {
 
                 Expanded(
                   child: ListView.separated(
-                    itemCount: filteredUsers.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    controller: _scrollController,
+                    itemCount:
+                        filteredUsers.length + (state.isLoadingMore ? 1 : 0),
+                    separatorBuilder: (_, __) => Divider(height: 1.h),
                     itemBuilder: (context, index) {
+                      if (index >= filteredUsers.length) {
+                        return Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16.h),
+                          child: const Center(child: CircularProgressIndicator()),
+                        );
+                      }
                       final user = filteredUsers[index];
                       Color borderColor;
                       switch (user.role) {
@@ -204,7 +226,7 @@ class _ViewHelpersPageState extends State<ViewHelpersPage> {
                           title: Text(user.name,
                               style: const TextStyle(fontWeight: FontWeight.w600)),
                           subtitle: Text(user.role),
-                          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                          trailing: Icon(Icons.arrow_forward_ios, size: 16.r),
                           onTap: () {
                             Navigator.push(
                               context,

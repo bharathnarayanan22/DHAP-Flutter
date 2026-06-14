@@ -1,6 +1,7 @@
 import 'package:dhap_flutter_project/core/theme/app_colors.dart';
 import 'package:dhap_flutter_project/data/model/request_model.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const Color primaryColor = AppColors.primary;
 const Color accentColor = AppColors.accent;
@@ -9,10 +10,16 @@ class RequestCard extends StatelessWidget {
   final Request request;
   final Function(String) onResponseTap;
 
+  /// Number of responses for this request, computed by the parent from the
+  /// canonical `response.requestId == request.id` link (the request's own
+  /// `responseIds` array is often not populated by the server).
+  final int responseCount;
+
   const RequestCard({
     super.key,
     required this.request,
     required this.onResponseTap,
+    this.responseCount = 0,
   });
 
   @override
@@ -26,31 +33,31 @@ class RequestCard extends StatelessWidget {
 
     String badgeLabel;
     Color badgeColor;
-    if (request.responseIds.isEmpty) {
+    if (responseCount == 0) {
       badgeLabel = '0';
       badgeColor = Colors.grey;
-    } else if (request.responseIds.length > 99) {
+    } else if (responseCount > 99) {
       badgeLabel = '99+';
       badgeColor = Colors.red;
     } else {
-      badgeLabel = '${request.responseIds.length}';
+      badgeLabel = '$responseCount';
       badgeColor = Colors.red;
     }
 
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
+      margin: EdgeInsets.symmetric(vertical: 8.0.h, horizontal: 16.0.w),
       elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.all(12.0),
-            decoration: const BoxDecoration(
+            padding: EdgeInsets.all(12.0.r),
+            decoration: BoxDecoration(
               color: primaryColor,
               borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(12),
-                topRight: Radius.circular(12),
+                topLeft: Radius.circular(12.r),
+                topRight: Radius.circular(12.r),
               ),
             ),
             child: Row(
@@ -59,46 +66,46 @@ class RequestCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     request.resource,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Colors.white,
-                      fontSize: 18,
+                      fontSize: 18.sp,
                       fontWeight: FontWeight.bold,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: 10.w),
                 GestureDetector(
                   onTap: () {
                     onResponseTap(request.id);
                   },
                   child: Badge(
-                    isLabelVisible: request.responseIds.isNotEmpty,
+                    isLabelVisible: responseCount > 0,
                     label: Text(
                       badgeLabel,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white,
-                        fontSize: 9,
+                        fontSize: 9.sp,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     alignment: Alignment.topRight,
                     backgroundColor: badgeColor,
-                    padding: const EdgeInsets.all(5),
-                    child: const Icon(
+                    padding: EdgeInsets.all(5.r),
+                    child: Icon(
                       Icons.reply,
                       color: Colors.white,
-                      size: 24,
+                      size: 24.r,
                     ),
                   ),
                 ),
-                const SizedBox(width: 10,)
+                SizedBox(width: 10.w,)
               ],
             ),
           ),
 
           Padding(
-            padding: const EdgeInsets.all(12.0),
+            padding: EdgeInsets.all(12.0.r),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -106,13 +113,13 @@ class RequestCard extends StatelessWidget {
                   request.description,
                   style: TextStyle(
                     color: primaryColor.withAlpha((0.8 * 255).round()),
-                    fontSize: 14,
+                    fontSize: 14.sp,
                     fontStyle: FontStyle.italic,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const Divider(height: 16),
+                Divider(height: 16.h),
                 _buildInfoRow(
                   icon: Icons.numbers,
                   label: 'Required',
@@ -146,17 +153,17 @@ class RequestCard extends StatelessWidget {
     required Color color,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4.0),
+      padding: EdgeInsets.only(bottom: 4.0.h),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 8),
+          Icon(icon, size: 16.r, color: color),
+          SizedBox(width: 8.w),
           Text(
             '$label:',
             style: const TextStyle(fontWeight: FontWeight.bold, color: primaryColor),
           ),
-          const SizedBox(width: 4),
+          SizedBox(width: 4.w),
           Expanded(
             child: Text(
               value,
